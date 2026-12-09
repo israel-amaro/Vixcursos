@@ -1,27 +1,40 @@
-import { getAuth, inMemoryPersistence, setPersistence, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { firebaseApp } from '../lib/firebase';
-
 const form = document.getElementById('loginForm') as HTMLFormElement;
-const status = document.getElementById('statusMsg') as HTMLDivElement;
+const message = document.getElementById('statusMsg')!;
 const button = document.getElementById('submitBtn') as HTMLButtonElement;
 const email = document.getElementById('username') as HTMLInputElement;
 const password = document.getElementById('password') as HTMLInputElement;
-const auth = getAuth(firebaseApp);
+let demo: boolean | undefined;
 let submitting = false;
 
-const show = (message: string, type = 'info') => {
-  status.textContent = message;
-  status.className = `status ${type}`;
+const show = (text: string, error = false) => {
+  message.textContent = text;
+  message.className = error ? 'status error' : 'status';
 };
+const destination = () => demo ? '/admin/indicadores.html' : '/admin/menu.html';
+async function identifyEnvironment() {
+  const response = await fetch('/api/configuracoes-public', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new Error('Não foi possível identificar o ambiente. Recarregue a página.');
+  demo = (await response.json()).demonstracao === true;
+  if (demo) {
+    document.getElementById('loginHelp')!.textContent = 'Use o código temporário gerado no computador da apresentação com npm run demo:acesso.';
+    document.getElementById('emailField')!.hidden = true;
+    email.required = false;
+    email.disabled = true;
+    document.getElementById('passwordLabel')!.textContent = 'Código de acesso à demonstração';
+    password.autocomplete = 'one-time-code';
+  }
+}
 
-const bounded = async <T>(promise: Promise<T>): Promise<T> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+async function firebaseToken() {
+  const [{ getAuth, inMemoryPersistence, setPersistence, signInWithEmailAndPassword, signOut }, { firebaseApp }] =
+    await Promise.all([import('firebase/auth'), import('../lib/firebase')]);
+  const auth = getAuth(firebaseApp);
   try {
-    return await Promise.race([promise, new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('A conexão demorou mais que o esperado. Tente novamente.')), 20000);
-    })]);
-  } finally { clearTimeout(timer); }
-};
+    await setPersistence(auth, inMemoryPersistence);
+    const credential = await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+    return await credential.user.getIdToken();
+  } finally { await signOut(auth).catch(() => {}); }
+}
 
 const messages: Record<string, string> = {
   'auth/invalid-credential': 'Confira o e-mail e a senha e tente novamente.',
@@ -29,41 +42,46 @@ const messages: Record<string, string> = {
   'auth/wrong-password': 'Confira o e-mail e a senha e tente novamente.',
   'auth/invalid-email': 'Informe um e-mail válido.',
   'auth/user-disabled': 'Esta conta foi desativada. Procure o administrador.',
-  'auth/operation-not-allowed': 'O acesso está indisponível. Tente novamente mais tarde.',
-  'auth/configuration-not-found': 'O acesso está indisponível. Tente novamente mais tarde.',
   'auth/too-many-requests': 'Muitas tentativas de acesso. Aguarde um pouco e tente novamente.',
   'auth/network-request-failed': 'Não foi possível conectar. Confira sua conexão e tente novamente.',
 };
-
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (submitting) return;
   submitting = true;
   button.disabled = true;
+  password.removeAttribute('aria-invalid');
   show('Entrando…');
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await setPersistence(auth, inMemoryPersistence);
-    const credential = await bounded(signInWithEmailAndPassword(auth, email.value.trim(), password.value));
-    const idToken = await bounded(credential.user.getIdToken());
+    if (demo === undefined) await identifyEnvironment();
+    const idToken = demo ? password.value.trim() : await Promise.race([
+      firebaseToken(), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Tempo de conexão esgotado. Tente novamente.')), 20000); })
+    ]);
     const response = await fetch('/api/admin/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }), signal: AbortSignal.timeout(15000),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }), signal: AbortSignal.timeout(15000),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Não foi possível iniciar a sessão administrativa.');
-    show('Acesso liberado. Abrindo o painel…', 'success');
-    window.location.replace('/admin/menu.html');
+    if (!response.ok) {
+      if (response.status === 401) password.setAttribute('aria-invalid', 'true');
+      throw new Error(demo && response.status === 401 ? 'Código inválido ou expirado. Gere outro código e tente novamente.' : data.error || 'Não foi possível iniciar a sessão.');
+    }
+    show('Abrindo o painel…');
+    window.location.replace(destination());
   } catch (error) {
     const failure = error as Error & { code?: string };
-    show(messages[failure.code || ''] || (['AbortError', 'TimeoutError'].includes(failure.name) ? 'A conexão demorou mais que o esperado. Tente novamente.' : failure.code ? 'Não foi possível entrar. Tente novamente mais tarde.' : failure.message || 'Não foi possível entrar.'), 'error');
+    show(messages[failure.code || ''] || (failure.code ? 'Não foi possível entrar. Tente novamente mais tarde.' : failure.message || 'Não foi possível entrar.'), true);
   } finally {
+    clearTimeout(timer);
     password.value = '';
-    await signOut(auth).catch(() => {});
     submitting = false;
     button.disabled = false;
   }
 });
 
-fetch('/api/admin/me', { signal: AbortSignal.timeout(10000) })
-  .then(response => { if (response.ok && !submitting) window.location.replace('/admin/menu.html'); })
-  .catch(() => {});
+button.disabled = true;
+identifyEnvironment().then(async () => {
+  const response = await fetch('/api/admin/me', { signal: AbortSignal.timeout(10000) });
+  if (response.ok && !submitting) window.location.replace(destination());
+}).catch(() => show('Falha ao carregar o acesso. Recarregue a página para tentar novamente.', true))
+  .finally(() => { button.disabled = false; });

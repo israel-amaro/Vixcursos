@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Indicadores demonstrativos | Qualifica Vix</title><link rel="stylesheet" href="css_adm/indicadores.css"><script defer src="adminjs/indicadores.js"></script></head>
+<body><a class="skip" href="#principal">Pular para os indicadores</a>
+<header class="mast"><div class="wrap"><a href="/" class="brand">Qualifica Vix</a><nav aria-label="Gestão"><a href="/admin/menu.html">Gerenciar turmas</a><a href="/admin/inscritos.html">Inscrições</a><button id="sair">Sair</button></nav></div></header>
+<main class="wrap" id="principal"><header class="intro"><p>Demonstração com dados fictícios</p><h1>Indicadores de qualificação</h1><p>Acompanhe a oferta de vagas e a procura pelas turmas de Vitória.</p></header>
+<form id="filter" aria-label="Filtros de indicadores"><label>Turma<select id="curso" name="curso"><option value="">Todas as turmas</option></select></label>
+<label>Inscrições desde<input type="date" name="de" id="de"></label><label>Até<input type="date" name="ate" id="ate"></label>
+<label>Situação da inscrição<select id="situacao" name="situacao"><option value="">Todas as situações</option></select></label>
+<button type="submit">Aplicar filtros</button><button type="reset" class="secondary">Limpar</button></form>
+<p id="status" role="status">Carregando indicadores…</p>
+<div id="report" hidden>
+<section aria-labelledby="cap"><h2 id="cap">Oferta atual</h2><p class="hint">A turma selecionada define a capacidade. As vagas livres incluem apenas ofertas abertas agora.</p>
+<dl class="stats"><div><dt>Turmas abertas</dt><dd id="abertas"></dd></div><div><dt>Vagas totais</dt><dd id="capacidade"></dd></div><div><dt>Vagas livres para inscrição</dt><dd id="livres"></dd></div><div><dt>Ocupação atual</dt><dd id="ocupacao"></dd></div></dl>
+<p class="hint" id="ocupacaoInfo"></p></section>
+<section aria-labelledby="demanda"><h2 id="demanda">Procura pelas turmas</h2><p class="hint">O período considera a data da inscrição em Vitória. Todas as situações incluem os cancelamentos.</p>
+<dl class="volume"><div><dt>Inscrições no recorte</dt><dd id="inscricoes"></dd></div><div><dt>Pessoas distintas</dt><dd id="pessoas"></dd></div></dl>
+<div class="distrib"><div><h3>Inscrições por área</h3><ul class="bars" id="areas"></ul></div><div><h3>Vínculo com Vitória</h3><ul class="bars" id="vinculos"></ul></div></div></section>
+<section aria-labelledby="detail"><div class="title-action"><h2 id="detail">Detalhamento por turma</h2><a id="csv" class="secondary" download>Baixar CSV</a></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Tabela de turmas, com rolagem horizontal"><table><caption>Capacidade atual e inscrições no recorte</caption><thead><tr><th scope="col">Turma</th><th scope="col">Situação atual</th><th scope="col">Capacidade</th><th scope="col">Ocupadas</th><th scope="col">Livres para inscrição</th><th scope="col">Inscrições</th></tr></thead><tbody id="turmas"></tbody></table></div></section>
+</div></main></body></html>
