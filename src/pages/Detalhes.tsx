@@ -1,4 +1,5 @@
-import VitoriaBackdrop from '../components/VitoriaBackdrop';
+import CityPhoto from '../components/CityPhoto';
+import { detailScenes } from '../lib/vitoriaPhotos';
 import { startLabel } from '../lib/images';
 import { courseImage } from '../lib/courseImages';
 import { useState, useEffect } from 'react';
@@ -143,19 +144,22 @@ export default function Detalhes() {
     <div className="flex min-h-screen flex-col justify-between bg-[var(--canvas)]">
       <Header />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-grow flex-col gap-8 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <div className="flex items-center justify-start">
+      <div className="detail-scene vitoria-host">
+        <CityPhoto name={detailScenes[course.id % detailScenes.length]} tone="soft" priority />
+        <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
           <Link
             to="/"
-            className="editorial-link inline-flex items-center gap-2 py-2 text-sm font-bold uppercase tracking-wide text-[var(--ink-soft)] transition-colors hover:text-[var(--ink)]"
+            className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-2 text-sm font-bold uppercase tracking-wide text-white backdrop-blur-sm transition-colors hover:bg-black/40"
           >
             <ArrowLeft className="h-4 w-4" /> Voltar para Cursos
           </Link>
         </div>
+      </div>
+
+      <main className="relative z-[1] mx-auto flex w-full max-w-6xl flex-grow flex-col gap-8 px-4 pb-16 sm:px-6">
 
         {/* Hero Details Block */}
-        <section className="vitoria-host grid grid-cols-1 gap-8 border border-[var(--line)] bg-white p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
-          <VitoriaBackdrop name="palacio" caption className="left-0 bottom-0 [&_img]:[mask-image:linear-gradient(270deg,transparent_0%,#000_35%)]" />
+        <section className="grid grid-cols-1 gap-8 border border-[var(--line)] bg-white p-5 shadow-[0_24px_60px_-30px_rgba(0,53,81,0.45)] sm:p-8 lg:grid-cols-12 lg:p-10">
           <div className="flex flex-col items-start justify-center text-left lg:col-span-7">
             <span className="mb-4 rounded-full border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-1 text-[13px] font-bold uppercase tracking-wide text-[var(--brand)]">
               {course.categoria}

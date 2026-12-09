@@ -28,6 +28,13 @@
 - Cenário demo realinhado às fotos reais do programa: cada turma aberta tem foto própria (cozinha da Escola Móvel, barbearia, elétrica, motos, enfermagem, carretas). Turmas fechadas aparecem em tons de cinza.
 - "Como funciona" descreve o fluxo pelo assistente.
 
+### Interface — fotografia de Vitória e acabamento premium
+- 8 fotos de Vitória com licença livre (Wikimedia Commons): Terceira Ponte de noite e de dia, Curva da Jurema, Palácio Anchieta, Catedral, baía, Pedra da Cebola e Ilha do Boi. Saem em WebP de 640, 1280 e 1920 px, com ponto focal por foto.
+- Tratamento com véu na cor da marca (`CityPhoto`): faixa "Feito para quem faz Vitória." acima do rodapé em todas as páginas, topo do detalhe que muda conforme a turma, Sobre com o skyline noturno, "Como funciona" com a Terceira Ponte e cartão-foto no assistente.
+- 9 fotos reais de turmas brasileiras (MDS/Pronatec, Agência Brasília e outros, CC BY/BY-SA) substituem as fotos de banco e o link externo do Unsplash. As 14 turmas da demo têm 14 fotos distintas e o nome do curso tem prioridade sobre a categoria.
+- O Sobre usa as fotos reais das carretas do programa, e o fundo do cadastro mostra a baía de Vitória.
+- Página `/creditos` com autoria, licença e fonte de cada foto, com link no rodapé.
+
 ### Testes
 - Fixtures com datas relativas; testes ajustados às regras novas (vencedor único na última vaga).
 - Novo `tests/demo-flow.test.js`: seed idempotente e E2E do chat até os indicadores.

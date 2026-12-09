@@ -1089,7 +1089,7 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
   // Course sold out/closed view
   if (!cursoDisponivel && vagasVerificadas) {
     return (
-      <div className="min-h-screen bg-[linear-gradient(120deg,rgba(248,250,254,0.96),rgba(255,255,255,0.95),rgba(255,255,255,0.98)),url('https://images.unsplash.com/photo-1606761568499-6d2451b23c66?auto=format&fit=crop&q=80&w=600')] bg-center bg-cover bg-no-repeat flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[linear-gradient(120deg,rgba(248,250,254,0.96),rgba(255,255,255,0.95),rgba(255,255,255,0.98)),url('/imagem/vitoria/baia-veleiros-1920.webp')] bg-center bg-cover bg-no-repeat flex items-center justify-center p-4">
         <div className="w-full max-w-md glass-dark rounded-3xl p-8 border border-danger/20 text-center shadow-2xl animate-float">
           <div className="w-16 h-16 bg-danger/10 border border-danger/20 rounded-2xl flex items-center justify-center mx-auto mb-6 text-danger">
             <X className="w-8 h-8" />
@@ -1110,7 +1110,7 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
   }
 
   return (
-    <div className="registration-page min-h-screen bg-[linear-gradient(120deg,rgba(248,250,254,0.96),rgba(255,255,255,0.95),rgba(255,255,255,0.98)),url('https://images.unsplash.com/photo-1606761568499-6d2451b23c66?auto=format&fit=crop&q=80&w=600')] bg-center bg-cover bg-no-repeat flex items-center justify-center p-4 md:p-8 select-none relative overflow-hidden">
+    <div className="registration-page min-h-screen bg-[linear-gradient(120deg,rgba(248,250,254,0.96),rgba(255,255,255,0.95),rgba(255,255,255,0.98)),url('/imagem/vitoria/baia-veleiros-1920.webp')] bg-center bg-cover bg-no-repeat flex items-center justify-center p-4 md:p-8 select-none relative overflow-hidden">
 
       {/* Background Ambient Glow */}
       <div className="absolute top-[-20%] left-[-20%] w-[60%] h-[60%] rounded-full bg-sky-500/10 blur-[120px] pointer-events-none" />

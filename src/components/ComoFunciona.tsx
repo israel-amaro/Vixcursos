@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import VitoriaBackdrop from './VitoriaBackdrop';
+import CityPhoto from './CityPhoto';
 
 const steps = [
   { title: 'Escolha um curso', text: 'Veja datas, horários e local. Todos os cursos são gratuitos.' },
@@ -12,7 +12,7 @@ export default function ComoFunciona() {
 
   return (
     <section id="como-funciona" aria-labelledby="como-title" className="vitoria-host px-4 py-16 sm:px-6 sm:py-24">
-      <VitoriaBackdrop name="praca" caption className="right-0 bottom-0" />
+      <CityPhoto name="terceira-ponte" tone="deep" />
       <div className="mx-auto max-w-6xl">
         <h2 id="como-title" className="text-[var(--ink)]">
           Como funciona

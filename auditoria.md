@@ -69,3 +69,16 @@ Próxima ação: o usuário valida o design em http://127.0.0.1:4173 e decide so
 | V05 | Capturas de página inteira sem as imagens lazy | O script rola a página antes da captura | `scripts/capturas.cjs` |
 
 Pendências: as fotos de "administração" e "confecção" são imagens de banco, e as ilustrações de Vitória têm 512 px. Para eliminar todas as repetições é preciso ter mais fotos reais de turmas (`public/imagem/proficao` + `scripts/fotos-cursos.cjs`). `npm test`: 49 aprovados, 0 falhas, 4 pulados.
+
+## Fotografia e acabamento, 9 de dezembro de 2026, noite
+
+O usuário autorizou buscar imagens na internet. Foram feitas buscas no Wikimedia Commons (cerca de 220 candidatas de Vitória) e no Openverse (cerca de 160 de cursos). Entraram só licenças CC0, domínio público, CC BY e CC BY-SA. Licenças NC e ND foram excluídas. Uma série de panificação feita em unidade prisional foi descartada por respeito ao contexto. Os downloads passaram pela API oficial, com miniaturas de alta resolução, não pelos originais.
+
+| ID | Verificação | Resultado |
+|---|---|---|
+| F01 | Licença de cada foto lida do `extmetadata` do Commons e gravada em `src/lib/photoCredits.json` | 17 de 17 com autoria, licença e fonte. Página `/creditos` |
+| F02 | Mapeamento das 14 turmas da demo para fotos | 14 fotos distintas, nenhuma externa |
+| F03 | Capturas em 6 larguras e 5 páginas, com espera para carregar as imagens lazy | Sem erros de console, falhas de rede ou rolagem horizontal |
+| F04 | `npm run build` e `npm test` | Build aprovado. 49 aprovados, 0 falhas, 4 pulados |
+
+Limites: as fotos de turmas da internet não são do Qualifica Vix (os créditos dizem isso). As obrigações de CC BY-SA para obras derivadas (recorte e compressão) estão atendidas pela atribuição e pela indicação de modificação na página de créditos. Peso total das fotos de Vitória: 5,5 MB em 24 arquivos, carregados por `srcset` e de forma lazy.

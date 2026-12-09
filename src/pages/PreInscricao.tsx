@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, MapPin, MessageCi
 import { carregarCatalogo, formatarData, interpretarVinculo, normalizar } from '../lib/inscricaoChat';
 import type { Envio, Oferta, Vinculo } from '../lib/inscricaoChat';
 import './inscricao-chat.css';
-import VitoriaBackdrop from '../components/VitoriaBackdrop';
+import { vitoriaPhoto } from '../lib/vitoriaPhotos';
 
 const Cadastro = lazy(() => import('./InscricaoCadastral'));
 const prazo = 30 * 60 * 1000;
@@ -157,8 +157,7 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
   if (c.nome && passou('nome')) historico.push(['Nome fictício', c.nome]);
   if (c.email && passou('email')) historico.push(['E-mail de teste', c.email]);
   function reiniciar() { setC(nova(0)); setTexto(''); setAviso(''); setBusca(''); setVerFicha(false); setConfirmarSaida(false); }
-  return <main className="qv-atendimento vitoria-host">
-    <VitoriaBackdrop name="ponte" caption className="right-0 bottom-0" />
+  return <main className="qv-atendimento">
     <header className="qv-at-top"><Link to="/" aria-label="Qualifica Vix, página inicial">Qualifica <b>Vix</b></Link><Link to={linkCatalogo}><ArrowLeft size={16}/> Catálogo</Link></header>
     <div className="qv-at-layout">
       <aside className="qv-at-aside"><p className="qv-tipo">Atendimento ao cidadão</p><h1>Inscrição pelo chat</h1>
@@ -166,6 +165,8 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
         <ol aria-label="Etapas da inscrição">{['Vínculo com Vitória','Escolha da turma','Dados e confirmação','Protocolo'].map((label,i) =>
           <li key={label} aria-current={fase === i ? 'step' : undefined}><span>{i < fase ? <Check size={14}/> : i+1}</span>{label}</li>)}</ol>
         <p className="qv-local"><MapPin size={16}/> Vitória, Espírito Santo</p>
+        <figure className="qv-cidade"><img src={vitoriaPhoto('ilha-do-boi').src} srcSet={vitoriaPhoto('ilha-do-boi').srcSet} sizes="300px" alt="Casas e vegetação da Ilha do Boi, às margens da baía de Vitória." loading="lazy" />
+          <figcaption>Ilha do Boi<small>Vitória (ES)</small></figcaption></figure>
       </aside>
       <section className="qv-dialogo" aria-label="Conversa de inscrição">
         <div className="qv-dialogo-top"><span className="qv-bot-icon"><MessageCircle size={21}/></span><div><strong>Assistente de inscrição</strong><small>{inicial.demo ? 'Demonstração com dados fictícios' : 'Qualifica Vix'}</small></div></div>
