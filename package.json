@@ -11,6 +11,9 @@
     }
   },
   "scripts": {
+    "demo:seed": "node scripts/demo.js seed",
+    "demo:start": "node scripts/demo.js start",
+    "demo:acesso": "node scripts/demo.js acesso",
     "start": "node server/server.js",
     "dev": "concurrently \"npm run server\" \"vite\"",
     "server": "node server/server.js",
