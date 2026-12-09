@@ -9,7 +9,9 @@ const { createAdminAuth } = require('./admin-auth');
 const { createCitizenRouter } = require('./citizen-service');
 const { createStateAdminRouter } = require('./state-admin-router');
 const { aiChatReply, validateContexto } = require('./ai-chat');
-require("dotenv").config({ path: ['.env.local', '.env'] });
+const { demoEnrollment } = require('./chat-enrollment');
+const { localDay } = require('./course-state');
+if (process.env.QUALIFICA_DEMO_LOCAL !== '1') require("dotenv").config({ path: ['.env.local', '.env'] });
 
 const SERVER_PORT = Number(process.env.PORT) || 3000;
 const baseUrl = process.env.PUBLIC_BASE_URL || `http://localhost:${SERVER_PORT}`;
@@ -35,7 +37,11 @@ async function createApp(options = {}) {
     const IS_VERCEL = Boolean(process.env.VERCEL);
     const IS_PRODUCTION = process.env.NODE_ENV === "production" || IS_VERCEL;
     const DB_PROVIDER = process.env.DB_PROVIDER === 'local' && !IS_PRODUCTION ? 'local' : 'firebase';
-    const EMAIL_CONFIGURADO = Boolean(EMAIL_USER && EMAIL_PASS && EMAIL_FROM);
+    const demo = options.demo === true;
+    if (demo && (IS_PRODUCTION || options.db?.provider !== 'demo' || !options.adminAuth)) {
+        throw new Error('Demonstração requer banco isolado e autenticação local fora de produção.');
+    }
+    const EMAIL_CONFIGURADO = Boolean(!demo && EMAIL_USER && EMAIL_PASS && EMAIL_FROM);
 
     const adminAuth = createAdminAuth(options.adminAuth);
     const exigirAuthAdmin = adminAuth.requireAuth;
@@ -52,9 +58,15 @@ async function createApp(options = {}) {
 
     const db = options.db || (DB_PROVIDER === 'local' ? createLocalDb() : createLazyFirebaseDb());
 
+    if (demo) {
+        const unavailableInDemo = (_req, res) => res.status(404).set('Cache-Control', 'no-store').json({ error: 'Serviço indisponível no ambiente demonstrativo.' });
+        app.use(['/api/cidadaos', '/api/cep', '/inscricao'], unavailableInDemo);
+        app.post('/api/interessados', unavailableInDemo);
+    }
     app.use(require('./rate-limit').createRateLimit(db));
     app.use((req, res, next) => {
-        if (/^\/api\/(cursos-public|faq|configuracoes-public)(\/|$)/.test(req.path) || req.path.startsWith('/public/')) res.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+        if (req.path.toLowerCase().startsWith('/api/cursos-public')) res.set('Cache-Control', 'no-store');
+        else if (/^\/api\/(faq|configuracoes-public)(\/|$)/.test(req.path) || req.path.startsWith('/public/')) res.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
         next();
     });
     app.use(require('./survey-certificate-router').createSurveyCertificateRouter(db, exigirAuthAdmin));
@@ -88,11 +100,22 @@ async function createApp(options = {}) {
 
     if (db.readState && db.mutate) {
         app.get('/api/configuracoes-public', async (_req, res) => {
-            try { const s = await db.readState(); res.json({ limite_inscricoes_semestre: s.configuracoes[0]?.limite_inscricoes_semestre || 4 }); }
+            try { const s = await db.readState(); res.json({ demonstracao: demo, limite_inscricoes_semestre: s.configuracoes[0]?.limite_inscricoes_semestre || 4 }); }
             catch { res.status(503).json({ error: 'Configuração indisponível.' }); }
         });
-        app.use(createStateAdminRouter(db, exigirAuthAdmin));
+        app.use(createStateAdminRouter(db, exigirAuthAdmin, { now: options.now }));
         app.use(createInterestedRouter(db, exigirAuthAdmin));
+        if (demo) app.post('/api/chat/inscricoes', async (req, res) => {
+            res.set('Cache-Control', 'no-store');
+            const origin = req.get('origin');
+            if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Origem inválida.' });
+            try {
+                const result = await db.mutate(s => demoEnrollment(s, req.body));
+                res.status(result.created ? 201 : 200).json(result.receipt);
+            } catch (err) {
+                res.status(err.status || 503).json({ error: err.status && err.status < 500 ? err.message : 'Não foi possível confirmar a inscrição. Tente novamente com a mesma solicitação.' });
+            }
+        });
         app.use(createCitizenRouter(db, {
             sendCode: async (email, code) => {
                 if (!EMAIL_CONFIGURADO) throw new Error('SMTP não configurado.');
@@ -107,7 +130,7 @@ async function createApp(options = {}) {
     }
 
     const wrap = fn => async (req, res) => { try { await fn(req, res); } catch (e) { responderErroBanco(res, e); } };
-    const publicCourses = state => createLocalDb(state).getPublicCourses().filter(c => ['ativo', 'esgotado'].includes(c.status) && (!c.data_publicacao || Date.parse(c.data_publicacao) <= Date.now()) && c.situacao !== 'encerrado');
+    const availableCourses = state => createLocalDb(state, { demo }).getPublicCourses().filter(c => c.aceita_inscricoes);
     app.get('/public/:tipo', wrap(async (req, res) => {
         if (!['curso', 'categoria', 'local', 'modalidade', 'idade', 'turno'].includes(req.params.tipo)) return res.status(400).json({ error: 'Filtro inválido.' });
         const local = createLocalDb(await db.readState());
@@ -116,13 +139,21 @@ async function createApp(options = {}) {
     }));
     app.get('/api/estatisticas', wrap(async (_req, res) => {
         const state = await db.readState();
-        res.json({ vagasHoje: publicCourses(state).reduce((sum, c) => sum + Number(c.vagas_disponiveis || 0), 0), vagas2026: state.preInscricoes.filter(i => String(i.criado_em).startsWith('2026')).length });
+        const ano = localDay().slice(0, 4);
+        const inscricoesAno = state.preInscricoes.filter(i => i.criado_em && localDay(i.criado_em).startsWith(ano) && i.status !== 'cancelado').length;
+        res.json({ vagasHoje: availableCourses(state).reduce((sum, c) => sum + c.vagas_disponiveis, 0), ano: Number(ano), inscricoesAno });
+
     }));
     app.post('/chat', wrap(async (req, res) => {
         const message = req.body?.message ?? req.body?.mensagem;
         if (typeof message !== 'string' || !message.trim()) return res.status(400).json({ error: 'Digite uma mensagem.' });
         const state = await db.readState();
-        const { reply, fonte } = await aiChatReply({ courses: publicCourses(state), message,
+        const courses = availableCourses(state);
+        if (demo) {
+            const reply = chatReply(courses, message);
+            return res.json({ reply, resposta: reply, fonte: 'regras' });
+        }
+        const { reply, fonte } = await aiChatReply({ courses, message,
             contexto: validateContexto(req.body.contexto),
             history: req.body.history, limit: state.configuracoes?.[0]?.limite_inscricoes_semestre || 4,
             fallback: chatReply }, options.aiChat);
@@ -137,12 +168,13 @@ async function createApp(options = {}) {
 const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 // The chat widget turns the first "/pre-inscricao/<id>" in a reply into an enrollment button.
 function chatReply(courses, message) {
+    courses = courses.filter(c => c.aceita_inscricoes !== false && Number(c.vagas_disponiveis) > 0);
     const text = normalizeText(message);
     const has = words => words.some(w => text.includes(w));
     const vagas = c => Number(c.vagas_disponiveis || 0);
     const line = c => `• ${c.nome} — ${c.local || 'local a definir'} — ${vagas(c) > 0 ? `${vagas(c)} vagas livres` : 'lista de espera'}\n  Inscrição: /pre-inscricao/${c.id}`;
     const detail = c => `${c.nome}\nLocal: ${c.local || 'a definir'}\nSituação: ${c.situacao_label || 'Inscrições abertas'}\nVagas: ${vagas(c) > 0 ? `${vagas(c)} livres de ${c.vagas_totais ?? c.vagas}` : 'lista de espera'}\n\nPara se inscrever: /pre-inscricao/${c.id}`;
-    const none = 'No momento não há cursos com inscrições abertas. Deixe seu contato em "Quero receber avisos de cursos" que avisamos quando abrir uma turma.';
+    const none = 'No momento não há cursos com inscrições abertas. Consulte o catálogo novamente em outro momento.';
     if (!text) return 'Olá! Pergunte, por exemplo: "lista de cursos", "vagas", "curso de informática" ou "quero me inscrever".';
     if (!courses.length) return none;
     const byId = text.match(/(?:curso|id)\s*(\d+)/);

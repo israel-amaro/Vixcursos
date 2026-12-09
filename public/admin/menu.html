@@ -108,12 +108,16 @@
                     <legend>3. Vagas e idade dos alunos</legend>
                     <div class="form-grid">
                         <div class="form-group curso-form-full"><label for="vagas">Quantidade de vagas</label><input type="number" id="vagas" min="1" required></div>
-                        <div class="form-group"><label for="idade_min">Idade mínima</label><select id="idade_min" required></select></div>
-                        <div class="form-group"><label for="idade_max">Idade máxima</label><select id="idade_max" required></select></div>
+                        <div class="form-group"><label for="idade_min">Idade mínima</label><select id="idade_min"></select></div>
+                        <div class="form-group"><label for="idade_max">Idade máxima</label><select id="idade_max"></select></div>
                     </div>
                 </fieldset>
                 <fieldset class="curso-form-section">
-                    <legend>4. Mostrar o curso no site</legend>
+                    <legend>4. Publicação e inscrições</legend>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="data_abertura_inscricao">Abertura das inscrições</label><input type="date" id="data_abertura_inscricao"></div>
+                        <div class="form-group"><label for="data_encerramento_inscricao">Último dia de inscrição</label><input type="date" id="data_encerramento_inscricao"></div>
+                    </div>
                     <div class="form-group">
                         <label for="publicacaoModo">O que você quer fazer?</label>
                         <select id="publicacaoModo" onchange="atualizarPublicacao()" aria-describedby="avisoPublicacao">
@@ -121,7 +125,7 @@
                             <option value="agora" selected>Mostrar no site agora</option>
                             <option value="agendada">Agendar dia e hora</option>
                             <option value="arquivado">Guardar sem mostrar no site</option>
-                            <option value="espera">Abrir lista de espera</option>
+                            <option value="espera">Suspender novas inscrições</option>
                         </select>
                         <p id="avisoPublicacao" class="curso-form-help"></p>
                     </div>

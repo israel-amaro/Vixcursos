@@ -3,20 +3,18 @@ const XLSX = require('xlsx');
 const { createLocalDb } = require('./local-db');
 const { validCpf } = require('./citizen-service');
 const mascots = require('../public/mascotes.json');
-const { calendarDate, localDay } = require('./course-state');
+const { calendarDate, localDay, schedule, inactive } = require('./course-state');
 
-function createStateAdminRouter(db, auth) {
+function createStateAdminRouter(db, auth, { now = () => Date.now() } = {}) {
     const router = express.Router();
     const wrap = operation => async (req, res) => {
         if (!req.path.startsWith('/api/cursos-public') && req.path !== '/api/faq') res.set('Cache-Control', 'no-store');
         try { await operation(req, res); } catch (e) { console.error('[admin]', e.code || 'unavailable'); res.status(e.status || 503).json({ error: e.status && e.status < 500 ? e.message : 'Não foi possível concluir a operação.' }); }
     };
     const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
-    const courses = s => createLocalDb(s).getPublicCourses();
-    const publishedCourses = s => courses(s).filter(c => ['ativo', 'esgotado'].includes(c.status) && (!c.data_publicacao || Date.parse(c.data_publicacao) <= Date.now())).sort((a, b) => b.id - a.id);
-    const publicCourses = s => publishedCourses(s).filter(c => c.situacao !== 'encerrado');
+    const courses = s => createLocalDb(s, { demo: db.provider === 'demo' }).getPublicCourses(now());
+    const publishedCourses = s => courses(s).filter(c => c.publicado).sort((a, b) => b.id - a.id);
     const nextId = rows => rows.reduce((max, row) => Math.max(max, Number(row.id)), 0) + 1;
-    const inactive = new Set(['cancelado', 'desistencia', 'nao_concluido', 'desistente', 'nao_compareceu', 'concluido', 'evadido', 'certificado_emitido']);
     const normalizeStatus = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '_');
     const enrollment = (s, id) => {
         const row = s.preInscricoes.find(i => i.id === Number(id));
@@ -39,7 +37,7 @@ function createStateAdminRouter(db, auth) {
             idade_max_id: ages.find(a => a.idade === Number(raw.idade_max))?.id,
             data_inicio_iso: calendarDate(raw.data_inicio), data_termino_iso: calendarDate(raw.data_termino) };
     }).sort((a, b) => b.id - a.id);
-    const courseFields = b => {
+    const courseFields = (b, previous = {}) => {
         if (!options('curso').some(c => c.id === Number(b.curso))) fail(400, 'Selecione a área do curso.');
         if (!options('categoria').some(c => c.id === Number(b.categoria_id || b.curso))) fail(400, 'Selecione uma categoria válida.');
         if (!Number.isInteger(Number(b.vagas)) || Number(b.vagas) < 1) fail(400, 'Informe pelo menos uma vaga.');
@@ -47,9 +45,9 @@ function createStateAdminRouter(db, auth) {
         if (!options('modalidade').some(c => c.id === Number(b.modalidade))) fail(400, 'Selecione a modalidade.');
         const min = ages.find(a => a.id === Number(b.idade_min))?.idade;
         const max = ages.find(a => a.id === Number(b.idade_max))?.idade;
-        if (!min || !max || max < min) fail(400, 'Confira as idades mínima e máxima.');
+        if ((b.idade_min && !min) || (b.idade_max && !max) || (min && max && max < min)) fail(400, 'Confira as idades mínima e máxima.');
         if (b.mascote_id && !mascots.some(m => m.id === b.mascote_id)) fail(400, 'Mascote inválido.');
-        if (b.status && !['ativo', 'esgotado', 'arquivado'].includes(b.status)) fail(400, 'Situação do curso inválida.');
+        if (b.status && !['ativo', 'esgotado', 'arquivado', 'cancelado'].includes(b.status)) fail(400, 'Situação do curso inválida.');
         for (const key of ['data_inicio', 'data_termino']) {
             if (b[key] && (!/^\d{4}-\d{2}-\d{2}$/.test(b[key]) || !calendarDate(b[key]))) fail(400, 'Data inválida.');
         }
@@ -69,8 +67,8 @@ function createStateAdminRouter(db, auth) {
             if (!['manter', 'agora', 'agendada', 'arquivado', 'espera'].includes(mode)) fail(400, 'Escolha como o curso deve aparecer no site.');
             const modeStatus = { agora: 'ativo', agendada: 'ativo', arquivado: 'arquivado', espera: 'esgotado' };
             if (modeStatus[mode] && b.status !== modeStatus[mode]) fail(400, 'Confira a escolha de publicação do curso.');
-            if (['agora', 'agendada', 'espera'].includes(mode) && (!b.data_termino || b.data_termino < localDay())) fail(400, 'Para mostrar o curso, escolha um último dia de aula que ainda não passou.');
-            if (mode === 'agendada' && (!publication || Date.parse(publication) <= Date.now())) fail(400, 'Escolha um dia e horário futuros para o curso aparecer no site.');
+            if (['agora', 'agendada', 'espera'].includes(mode) && (!b.data_termino || b.data_termino < localDay(now()))) fail(400, 'Para mostrar o curso, escolha um último dia de aula que ainda não passou.');
+            if (mode === 'agendada' && (!publication || Date.parse(publication) <= now())) fail(400, 'Escolha um dia e horário futuros para o curso aparecer no site.');
             if (['agora', 'arquivado', 'espera'].includes(mode) && publication) fail(400, 'Esta escolha não usa uma data de publicação.');
         }
         const text = (key, limit = 10000) => {
@@ -78,10 +76,16 @@ function createStateAdminRouter(db, auth) {
             if (value.length > limit) fail(400, 'Um dos textos excede o tamanho permitido.');
             return value;
         };
+        const opening = b.data_abertura_inscricao === undefined ? previous.data_abertura_inscricao || previous.inscricoes_abertas_em : b.data_abertura_inscricao;
+        const closing = b.data_encerramento_inscricao === undefined ? previous.data_encerramento_inscricao || previous.inscricoes_fecham_em : b.data_encerramento_inscricao;
+        if ((opening || closing) && !schedule({ ...b, data_abertura_inscricao: opening, data_encerramento_inscricao: closing }).valid) {
+            fail(400, 'Confira o período de inscrição e as datas de aula. As inscrições precisam terminar antes do início do curso.');
+        }
         return {
+            data_abertura_inscricao: opening || null, data_encerramento_inscricao: closing || null,
             curso_id: Number(b.curso), categoria_id: Number(b.categoria_id || b.curso), nome: text('nome', 160), vagas: Number(b.vagas),
             status: b.status || 'ativo', data_publicacao: publication, local_id: Number(b.local), modalidade_id: Number(b.modalidade),
-            idade_min: min, idade_max: max, data_inicio: b.data_inicio || null, data_termino: b.data_termino || null,
+            idade_min: min || null, idade_max: max || null, data_inicio: b.data_inicio || null, data_termino: b.data_termino || null,
             horario_inicio: b.horario_inicio || null, horario_termino: b.horario_termino || null,
             descricao: text('descricao'), ementa: text('ementa'), competencias: text('competencias'),
             pre_requisitos: text('pre_requisitos'), carga_horaria: Number(b.carga_horaria) || null, mascote_id: b.mascote_id || null,
@@ -101,7 +105,7 @@ function createStateAdminRouter(db, auth) {
         return acc;
     }, {})).map(([label, total]) => ({ label, total }));
 
-    router.get('/api/cursos-public', wrap(async (_req, res) => res.json(publicCourses(await db.readState()))));
+    router.get('/api/cursos-public', wrap(async (_req, res) => res.json(publishedCourses(await db.readState()))));
     router.get('/api/cursos-public/:id', wrap(async (req, res) => {
         const course = publishedCourses(await db.readState()).find(c => c.id === Number(req.params.id));
         if (!course) fail(404, 'Curso não encontrado.');
@@ -126,10 +130,10 @@ function createStateAdminRouter(db, auth) {
         res.json({ status: 'ok', id });
     }));
     router.put('/cursos/:id', auth, wrap(async (req, res) => {
-        const fields = courseFields(req.body);
         await db.mutate(s => {
             const course = s.cursos.find(c => c.id === Number(req.params.id));
             if (!course) fail(404, 'Curso não encontrado.');
+            const fields = courseFields(req.body, course);
             if (fields.vagas < courses(s).find(c => c.id === course.id).inscritos) fail(409, 'As vagas não podem ser menores que as reservas existentes.');
             Object.assign(course, fields, { atualizado_em: new Date().toISOString() });
         });

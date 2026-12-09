@@ -18,6 +18,16 @@
         return { publicacao_modo: mode, status: mode === 'arquivado' ? 'arquivado' : mode === 'espera' ? 'esgotado' : 'ativo',
             data_publicacao: mode === 'agendada' && value ? `${value}:00-03:00` : null };
     }
+    function dataDaJanela(value) {
+        if (!value) return '';
+        if (value.includes('T')) return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(value));
+        return value.includes('/') ? value.split('/').reverse().join('-') : value;
+    }
+    function janelaEditada(field) {
+        const previous = cursoDoFormulario()?.[field];
+        const selected = document.getElementById(field).value;
+        return selected === dataDaJanela(previous) ? previous || null : selected || null;
+    }
     function atualizarPublicacao() {
         const course = cursoDoFormulario();
         const mode = document.getElementById('publicacaoModo').value;
@@ -34,16 +44,16 @@
             document.getElementById('situacaoAtualMotivo').textContent = course.situacao === 'encerrado'
                 ? `As aulas terminaram em ${course.data_termino}. Para abrir de novo, atualize o período das aulas.`
                 : course.situacao === 'agendado' ? `Aparecerá no site em ${formatarPublicacao(course.data_publicacao)} (Brasília).`
-                : course.situacao === 'esgotado' ? 'Os alunos podem entrar na lista de espera.'
+                : course.situacao === 'esgotado' ? 'As novas inscrições estão suspensas.'
                 : course.situacao === 'arquivado' ? 'O curso está guardado e não aparece para o público.'
                 : 'A situação considera as datas das aulas e as vagas disponíveis.';
         }
         const messages = {
             manter: 'As escolhas anteriores serão mantidas. Se mudar o período das aulas, a situação do curso será atualizada.',
-            agora: 'Depois de salvar, o público poderá ver o curso e se inscrever.',
+            agora: 'A oferta ficará visível. O calendário e a lotação determinam quando é possível se inscrever.',
             agendada: 'Escolha uma data futura. O curso fica guardado até esse momento.',
             arquivado: 'Você poderá editar e mostrar o curso no site mais tarde.',
-            espera: 'O público poderá se cadastrar como suplente, na lista de espera.'
+            espera: 'A oferta ficará visível, com novas inscrições suspensas.'
         };
         document.getElementById('avisoPublicacao').textContent = messages[mode];
         const end = document.getElementById('data_termino').value;
@@ -57,8 +67,9 @@
         else if (!end) result = 'Preencha o período das aulas para conferir como o curso ficará.';
         else if (scheduled && !choice.data_publicacao) result = 'Escolha o dia e a hora em que o curso deve aparecer.';
         else if (choice.data_publicacao && Date.parse(choice.data_publicacao) > Date.now()) result = `Depois de salvar: aparecerá em ${formatarPublicacao(choice.data_publicacao)} (Brasília).`;
-        else if (choice.status === 'esgotado' || (course && Number(document.getElementById('vagas').value) <= course.inscritos)) result = 'Depois de salvar: disponível somente para lista de espera.';
-        else result = `Depois de salvar: inscrições abertas. Aulas até ${dataCurta(end)}.`;
+        else if (choice.status === 'esgotado' || (course && Number(document.getElementById('vagas').value) <= course.inscritos)) result = 'Depois de salvar: inscrições suspensas.';
+        else if (document.getElementById('data_inicio').value <= diaBrasilia()) result = 'Curso em andamento. As inscrições estão encerradas.';
+        else result = 'O calendário de inscrições e as vagas serão conferidos ao salvar.';
         summary.textContent = result;
         document.getElementById('data_termino').min = document.getElementById('data_inicio').value;
     }
@@ -90,6 +101,7 @@
         document.getElementById('tituloModalCurso').textContent = `Editar curso #${id}`;
         const fields = { ...course, vagas: course.vagas_totais, local: course.local_id, modalidade: course.modalidade_id,
             idade_min: course.idade_min_id, idade_max: course.idade_max_id,
+            data_abertura_inscricao: dataDaJanela(course.data_abertura_inscricao), data_encerramento_inscricao: dataDaJanela(course.data_encerramento_inscricao),
             data_inicio: course.data_inicio_iso, data_termino: course.data_termino_iso };
         for (const [key, value] of Object.entries(fields)) {
             const input = document.getElementById(key);
@@ -285,7 +297,7 @@
                 const dados = await req.json();
                 
                 if (tipo === "idade") {
-                    let options = `<option value="">-- Selecione --</option>`;
+                    let options = `<option value="">Sem requisito de idade</option>`;
                     options += dados.map(d => `<option value="${d.id}">${d.idade} anos</option>`).join("");
                     document.getElementById("idade_min").innerHTML = options;
                     document.getElementById("idade_max").innerHTML = options;
@@ -379,6 +391,8 @@
         error.hidden = true;
         const dados = {
             ...choice,
+            data_abertura_inscricao: janelaEditada('data_abertura_inscricao'),
+            data_encerramento_inscricao: janelaEditada('data_encerramento_inscricao'),
             nome: document.getElementById('nome').value,
             mascote_id: document.getElementById('mascote_id').value || null,
             curso: document.getElementById("curso").value, // Pegando do ID "curso"
