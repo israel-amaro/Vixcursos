@@ -1,0 +1,11 @@
+{
+ "page": null,
+ "url": "http://127.0.0.1:4181/",
+ "root": null,
+ "kind": "service",
+ "category": "qualificação profissional",
+ "primary": "Encontrar cursos",
+ "rounds": 3,
+ "start": "2026-12-09T19:16:13.276Z",
+ "by": "gate.mjs --start"
+}
