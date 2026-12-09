@@ -8,6 +8,7 @@ const limits = {
     '/api/cidadaos/localizar': { window: MINUTE, ip: 60, cpf: 10 },
     '/api/cidadaos/enviar-codigo': { window: 10 * MINUTE, ip: 30, cpf: 5 },
     '/api/cidadaos/validar-codigo': { window: 10 * MINUTE, ip: 60, cpf: 10 },
+    '/api/chat/inscricoes': { window: 10 * MINUTE, ip: 60 },
     '/inscricao': { window: 10 * MINUTE, ip: 60, cpf: 5 },
     '/api/interessados': { window: 10 * MINUTE, ip: 30 },
     '/chat': { window: MINUTE, ip: 60 },
