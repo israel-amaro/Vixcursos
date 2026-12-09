@@ -38,11 +38,13 @@ function schedule(course) {
     const open = course.data_abertura_inscricao || course.inscricoes_abertas_em;
     const close = course.data_encerramento_inscricao || course.inscricoes_fecham_em;
     const publication = boundary(pub), opening = boundary(open), closing = boundary(close, true);
-    const valid = Boolean(start && end && start <= end
+    // Datas do curso são opcionais em registros legados, mas, quando existem, precisam ser coerentes.
+    // A janela de inscrição pode avançar sobre o início das aulas: a instituição decide o encerramento.
+    const valid = Boolean((!course.data_inicio || start) && (!course.data_termino || end)
+        && (!start || !end || start <= end)
         && (!pub || publication) && (!open || opening) && (!close || closing)
         && (!opening || !closing || compare(opening, closing) < 0)
-        && (!opening || opening.day < start)
-        && (!closing || closing.day < start)
+        && (!closing || !end || closing.day <= end)
         && (!publication || !closing || compare(publication, closing) < 0));
     return { start, end, publication, opening, closing, valid };
 }
@@ -58,10 +60,10 @@ function courseState(course, now = Date.now(), demo = false) {
     else if (!publicado) [situacao, label] = ['agendado', 'Aguardando publicação'];
     else if (course.status === 'cancelado') [situacao, label] = ['cancelado', 'Cancelado'];
     else if (!valid || !Number.isSafeInteger(free) || free < 0) [situacao, label] = ['indisponivel', 'Oferta indisponível'];
-    else if (current.day > end) [situacao, label] = ['encerrado', 'Encerrado'];
-    else if (current.day >= start) [situacao, label] = ['em_andamento', 'Curso em andamento'];
+    else if (end && current.day > end) [situacao, label] = ['encerrado', 'Encerrado'];
     else if (opening && compare(current, opening) < 0) [situacao, label] = ['inscricoes_futuras', 'Inscrições em breve'];
-    else if (closing && compare(current, closing) >= 0) [situacao, label] = ['inscricoes_encerradas', 'Inscrições encerradas'];
+    else if (closing && compare(current, closing) >= 0) [situacao, label] = start && current.day >= start
+        ? ['em_andamento', 'Curso em andamento'] : ['inscricoes_encerradas', 'Inscrições encerradas'];
     else if (course.status === 'esgotado' || free === 0) [situacao, label] = ['esgotado', 'Vagas esgotadas'];
     else if (demo && (!opening || !closing)) [situacao, label] = ['indisponivel', 'Período de inscrição a definir'];
     else if (demo && (course.idade_min || course.idade_max || String(course.pre_requisitos || '').trim())) [situacao, label] = ['requisitos_pendentes', 'Requisitos aguardam validação'];

@@ -39,9 +39,10 @@ interface Message {
   docName?: string;
 }
 
-export default function PreInscricao() {
+export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecionado?: string } = {}) {
   const smallScreen = useSmallScreen();
-  const { id: cursoId } = useParams<{ id: string }>();
+  const { id: rotaId } = useParams<{ id: string }>();
+  const cursoId = cursoSelecionado ?? rotaId;
   const navigate = useNavigate();
 
   const [cursoNome, setCursoNome] = useState('o curso selecionado');

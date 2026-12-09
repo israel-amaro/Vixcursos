@@ -1,9 +1,12 @@
 const { createLocalDb, createLocalState } = require('../../server/local-db');
+const { localDay } = require('../../server/course-state');
+// Datas relativas ao relógio do teste: as turmas da fixture continuam futuras em qualquer dia de execução.
+const relDay = (days, now = Date.now()) => new Date(Date.parse(localDay(now) + 'T12:00:00Z') + days * 86400000).toISOString().slice(0, 10);
 
 function adminFixture() {
     const state = createLocalState();
-    Object.assign(state.cursos[0], { nome: 'Turma de teste', vagas: 2, data_inicio: '2026-11-01', data_termino: '2026-12-01' });
-    Object.assign(state.cursos[1], { data_inicio: '2026-11-01', data_termino: '2026-12-01' });
+    Object.assign(state.cursos[0], { nome: 'Turma de teste', vagas: 2, data_inicio: relDay(20), data_termino: relDay(60) });
+    Object.assign(state.cursos[1], { data_inicio: relDay(20), data_termino: relDay(60) });
     const person = { cpf: '52998224725', nome: `Ana "Teste" D'Ávila <img src=x onerror=alert(1)>`, email: 'ana@example.invalid', telefone: '27999999999', bairro: 'Centro', municipio: 'Vitória', data_nascimento: '1995-04-15', genero: 'Feminino', raca_cor: 'Parda', escolaridade: 'Ensino médio', possui_necessidade_especial: 'nao' };
     state.usuarios = [{ id: 1, ...person }];
     state.preInscricoes = [
@@ -23,4 +26,4 @@ const cookie = 'qualifica_vix_admin_session=test-session';
 function disableNotifications() {
     Object.assign(process.env, { EMAIL_USER: '', EMAIL_PASS: '', EMAIL_FROM: '', TWILIO_ACCOUNT_SID: '', TWILIO_AUTH_TOKEN: '' });
 }
-module.exports = { adminFixture, adminAuth, cookie, disableNotifications, createLocalDb };
+module.exports = { relDay, adminFixture, adminAuth, cookie, disableNotifications, createLocalDb };

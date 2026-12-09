@@ -40,7 +40,8 @@ function createDemoState(now = Date.now()) {
     }
     for (const [index, [nome, area, scenario, vagas, sample, descricao]] of offers.entries()) {
         const id = index + 1;
-        let opening = -12, closing = 12, start = 15, end = 35;
+        // Datas variadas por oferta, sempre relativas ao dia do seed (abertura recente, encerramento futuro).
+        let opening = -12 + (index % 4), closing = 10 + (index % 5), start = 15 + (index % 3) * 6, end = 45 + (index % 3) * 10;
         if (scenario === 'futuro') [opening, closing, start, end] = [4, 15, 18, 40];
         if (scenario === 'historico') [opening, closing, start, end] = [-76, -48, -45, -14];
         if (scenario === 'fechado') [opening, closing, start, end] = [-24, -3, 5, 22];

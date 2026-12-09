@@ -24,7 +24,9 @@ test('Publicação e janelas de inscrição obedecem ao instante ou dia cadastra
     assert.equal(courseState(course, Date.parse('2026-10-07T12:00:00Z')).aceita_inscricoes, true);
     const day = Date.parse('2026-10-07T12:00:00Z');
     assert.equal(courseState({ ...course, data_abertura_inscricao: '2026-10-08' }, day).situacao, 'inscricoes_futuras');
-    assert.equal(courseState({ ...course, data_encerramento_inscricao: '2026-10-06' }, day).situacao, 'inscricoes_encerradas');
+    assert.equal(courseState({ ...course, data_publicacao: undefined, data_encerramento_inscricao: '2026-10-06' }, day).situacao, 'inscricoes_encerradas');
+    // Encerramento anterior à publicação é uma agenda incoerente e nunca abre inscrições.
+    assert.equal(courseState({ ...course, data_encerramento_inscricao: '2026-10-06' }, day).situacao, 'indisponivel');
     assert.equal(courseState({ ...course, data_encerramento_inscricao: '2026-10-07T12:00:00Z' }, day).aceita_inscricoes, false);
     assert.equal(courseState({ ...course, vagas_disponiveis: 0 }, day).situacao, 'esgotado');
     assert.equal(courseState({ ...course, status: 'arquivado' }, day).aceita_inscricoes, false);

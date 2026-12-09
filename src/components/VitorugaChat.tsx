@@ -321,7 +321,7 @@ export default function VitorugaChat() {
         await new Promise((r) => setTimeout(r, 1000));
         setIsTyping(false);
         
-        const welcomeText = "Olá! 🐢 Eu sou o **Vitoruga, assistente virtual do Qualifica Vix**. Os cursos são exclusivos para quem mora ou trabalha em Vitória (ES). Você tem esse vínculo com a cidade?\n\nVocê também pode fazer o nosso **Quiz Vocacional** para descobrir o curso ideal para o seu perfil.\n\nPergunte-me sobre:\n• **'vagas'**\n• **'lista de cursos'**\n• **'como me inscrever'**";
+        const welcomeText = "Olá! 🐢 Eu sou o **Vitoruga, assistente virtual do Qualifica Vix**. Precisa de ajuda para encontrar um curso?\n\nVocê também pode fazer o nosso **Quiz Vocacional** para descobrir o curso ideal para o seu perfil.\n\nPergunte-me sobre:\n• **'vagas'**\n• **'lista de cursos'**\n• **'como me inscrever'**";
         
         setMessages([
           {
@@ -524,7 +524,7 @@ export default function VitorugaChat() {
       if (res.ok) {
         const activeCourses = await res.json();
         const cats = mapaPerfis[winner] || [winner];
-        const match = activeCourses.filter((c: any) => 
+        const match = activeCourses.filter((c: any) => c.aceita_inscricoes === true && Number(c.vagas_disponiveis) > 0 &&
           cats.some((cat: string) => c.categoria.toLowerCase().includes(cat) || c.nome.toLowerCase().includes(cat))
         );
 
@@ -1066,7 +1066,7 @@ export default function VitorugaChat() {
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-white/95 backdrop-blur-md border border-slate-200 text-primary rounded-2xl py-2.5 px-4 shadow-2xl mb-3 ml-2 max-w-[200px] text-sm font-semibold relative text-left"
             >
-              <span>Os cursos são exclusivos para quem mora ou trabalha em Vitória (ES). Você tem esse vínculo com a cidade? 🐢</span>
+              <span>Precisa de ajuda para encontrar um curso? 🐢</span>
               <button 
                 onClick={(e) => {
                   e.stopPropagation();

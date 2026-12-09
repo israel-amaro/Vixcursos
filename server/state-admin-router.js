@@ -79,7 +79,7 @@ function createStateAdminRouter(db, auth, { now = () => Date.now() } = {}) {
         const opening = b.data_abertura_inscricao === undefined ? previous.data_abertura_inscricao || previous.inscricoes_abertas_em : b.data_abertura_inscricao;
         const closing = b.data_encerramento_inscricao === undefined ? previous.data_encerramento_inscricao || previous.inscricoes_fecham_em : b.data_encerramento_inscricao;
         if ((opening || closing) && !schedule({ ...b, data_abertura_inscricao: opening, data_encerramento_inscricao: closing }).valid) {
-            fail(400, 'Confira o período de inscrição e as datas de aula. As inscrições precisam terminar antes do início do curso.');
+            fail(400, 'Confira o período de inscrição e as datas de aula. A abertura precisa vir antes do encerramento, e as inscrições precisam terminar até o último dia de aula.');
         }
         return {
             data_abertura_inscricao: opening || null, data_encerramento_inscricao: closing || null,
@@ -105,7 +105,8 @@ function createStateAdminRouter(db, auth, { now = () => Date.now() } = {}) {
         return acc;
     }, {})).map(([label, total]) => ({ label, total }));
 
-    router.get('/api/cursos-public', wrap(async (_req, res) => res.json(publishedCourses(await db.readState()))));
+    // A lista pública mostra turmas futuras, abertas, lotadas, canceladas e em andamento; turmas já encerradas ficam só no detalhe.
+    router.get('/api/cursos-public', wrap(async (_req, res) => res.json(publishedCourses(await db.readState()).filter(c => c.situacao !== 'encerrado'))));
     router.get('/api/cursos-public/:id', wrap(async (req, res) => {
         const course = publishedCourses(await db.readState()).find(c => c.id === Number(req.params.id));
         if (!course) fail(404, 'Curso não encontrado.');

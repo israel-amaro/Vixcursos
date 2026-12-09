@@ -1,7 +1,9 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap');
+
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", "Segoe UI", sans-serif;
+  --font-sans: "Inter", sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-mono: "Inter", sans-serif;
 

@@ -8,3 +8,20 @@ Use Node 24 e npm. O cliente usa React, TypeScript e Vite. O Express hospeda a A
 - Rode os testes com dados fictícios e relógio controlado quando a data for relevante. Credenciais, identificadores reais e arquivos de ambiente ficam fora dos commits, logs e evidências.
 - O agente de API cuida das regras, o de dados cuida do cenário e das métricas e o de interface cuida dos caminhos do cidadão. O integrador testa o fluxo inteiro desde o catálogo até o relatório. Registre separadamente os pareceres de cada ferramenta realmente usada.
 - Conclua cada etapa com revisão de código, execução dos testes aplicáveis, evidência em auditoria.md e commit local. Instalação, execução e recuperação ficam em RELEASE.md.
+
+## Comandos
+
+- `npm run build` (tsc + Vite), `npm test` (unitários, integração e E2E do chat com navegador real; usa o Chrome do sistema se o Chromium do Playwright faltar).
+- `npm run demo:seed [-- --restaurar]`, `npm run demo:start` (http://127.0.0.1:4173), `npm run demo:acesso` (código de gestão de uso único).
+- `node scripts/capturas.cjs <pasta>` com a demo no ar: capturas em 375, 390, 768, 1024, 1440 e 1920 px.
+
+## Arquitetura em uma linha por peça
+
+- `server/course-state.js`: situação da oferta (datas em America/Sao_Paulo, vagas, publicação). Nunca recalcule disponibilidade em outro lugar.
+- `server/chat-enrollment.js`: inscrição do chat dentro de `db.mutate` (transação). `server/citizen-service.js`: fluxo cadastral real com CPF e OTP.
+- `server/demo-*.js` e `scripts/demo.js`: ambiente demo isolado em SQLite; recusa produção.
+- `src/pages/PreInscricao.tsx`: assistente (único canal de inscrição). `src/portal.css`: tokens e componentes.
+
+## Critérios de conclusão
+
+Build e `npm test` verdes, regra de elegibilidade e disponibilidade aplicadas no servidor, evidência registrada em `auditoria.md`, TASKS e CHANGELOG atualizados, commit local. Push, PR e deploy só com autorização explícita.

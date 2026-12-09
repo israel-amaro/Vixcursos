@@ -38,6 +38,8 @@ async function createApp(options = {}) {
     const IS_PRODUCTION = process.env.NODE_ENV === "production" || IS_VERCEL;
     const DB_PROVIDER = process.env.DB_PROVIDER === 'local' && !IS_PRODUCTION ? 'local' : 'firebase';
     const demo = options.demo === true;
+    // Relógio único das regras de negócio; os testes podem injetar options.now.
+    const clock = () => (typeof options.now === 'function' ? options.now() : Date.now());
     if (demo && (IS_PRODUCTION || options.db?.provider !== 'demo' || !options.adminAuth)) {
         throw new Error('Demonstração requer banco isolado e autenticação local fora de produção.');
     }
@@ -110,7 +112,7 @@ async function createApp(options = {}) {
             const origin = req.get('origin');
             if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Origem inválida.' });
             try {
-                const result = await db.mutate(s => demoEnrollment(s, req.body));
+                const result = await db.mutate(s => demoEnrollment(s, req.body, clock()));
                 res.status(result.created ? 201 : 200).json(result.receipt);
             } catch (err) {
                 res.status(err.status || 503).json({ error: err.status && err.status < 500 ? err.message : 'Não foi possível confirmar a inscrição. Tente novamente com a mesma solicitação.' });
@@ -130,7 +132,7 @@ async function createApp(options = {}) {
     }
 
     const wrap = fn => async (req, res) => { try { await fn(req, res); } catch (e) { responderErroBanco(res, e); } };
-    const availableCourses = state => createLocalDb(state, { demo }).getPublicCourses().filter(c => c.aceita_inscricoes);
+    const availableCourses = state => createLocalDb(state, { demo }).getPublicCourses(clock()).filter(c => c.aceita_inscricoes);
     app.get('/public/:tipo', wrap(async (req, res) => {
         if (!['curso', 'categoria', 'local', 'modalidade', 'idade', 'turno'].includes(req.params.tipo)) return res.status(400).json({ error: 'Filtro inválido.' });
         const local = createLocalDb(await db.readState());

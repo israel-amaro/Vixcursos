@@ -92,10 +92,12 @@ test('Chat do Vitoruga devolve links de inscricao', () => {
     ];
     assert.match(chatReply(courses, 'curso 5'), /\/pre-inscricao\/5/);
     assert.match(chatReply(courses, 'quero fazer informatica'), /\/pre-inscricao\/5/);
-    assert.match(chatReply(courses, 'quero me inscrever'), /\/pre-inscricao\/5[\s\S]*\/pre-inscricao\/7/);
+    // Turma sem vaga não recebe link de inscrição.
+    const inscrever = chatReply(courses, 'quero me inscrever');
+    assert.match(inscrever, /\/pre-inscricao\/5/); assert.doesNotMatch(inscrever, /\/pre-inscricao\/7/);
     const vagas = chatReply(courses, 'tem vagas?');
     assert.match(vagas, /3 vagas livres/); assert.doesNotMatch(vagas, /pre-inscricao\/7/);
-    assert.match(chatReply(courses, 'onde sao as aulas'), /CRAS Jucutuquara/);
+    assert.match(chatReply(courses, 'onde sao as aulas'), /SENAI/);
     assert.match(chatReply([], 'vagas'), /não há cursos/);
     assert.match(chatReply(courses, 'xyz'), /Não entendi/);
 });

@@ -5,18 +5,64 @@ const Detalhes = lazy(() => import('./pages/Detalhes'));
 const PreInscricao = lazy(() => import('./pages/PreInscricao'));
 const Sobre = lazy(() => import('./pages/Sobre'));
 const VitorugaChat = lazy(() => import('./components/VitorugaChat'));
-import './portal.css';
+import Lenis from 'lenis';
 
 function ScrollToTop() {
-  const { pathname, hash, key, state } = useLocation();
+  const { pathname } = useLocation();
   useEffect(() => {
-    const section = hash.slice(1) || state?.scrollTo;
-    if (section) {
-      const frame = requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView());
-      return () => cancelAnimationFrame(frame);
-    }
     window.scrollTo(0, 0);
-  }, [pathname, hash, key, state]);
+  }, [pathname]);
+  return null;
+}
+
+function SmoothScroll() {
+  const [enabled, setEnabled] = useState(() => window.matchMedia('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const update = () => setEnabled(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (!enabled) return;
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: 'vertical',
+      gestureOrientation: 'vertical',
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 2,
+    });
+
+    const syncScrollLock = () => {
+      const locked = document.body.style.overflow === 'hidden'
+        || document.documentElement.style.overflow === 'hidden'
+        || Boolean(document.querySelector('dialog[open], [data-stop-scroll]'));
+      if (locked) lenis.stop(); else lenis.start();
+    };
+    const lockObserver = new MutationObserver(syncScrollLock);
+    lockObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-stop-scroll'] });
+    lockObserver.observe(document.body, { attributes: true, attributeFilter: ['style'], childList: true });
+    const dialogObserver = new MutationObserver(syncScrollLock);
+    dialogObserver.observe(document.body, { attributes: true, attributeFilter: ['open', 'data-stop-scroll'], childList: true, subtree: true });
+    syncScrollLock();
+    let frameId: number;
+    function raf(time: number) {
+      lenis.raf(time);
+      frameId = requestAnimationFrame(raf);
+    }
+
+    frameId = requestAnimationFrame(raf);
+
+    return () => {
+      lockObserver.disconnect();
+      dialogObserver.disconnect();
+      cancelAnimationFrame(frameId);
+      lenis.destroy();
+    };
+  }, [enabled]);
+
   return null;
 }
 
@@ -42,19 +88,9 @@ function ViewportSize() {
 
 function FloatingAssistants() {
   const { pathname } = useLocation();
-  const [legacy, setLegacy] = useState(false);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    fetch('/api/configuracoes-public', { cache: 'no-store', signal: ctrl.signal }).then(async response => {
-      if (response.ok) {
-        const data = await response.json();
-        if (!ctrl.signal.aborted) setLegacy(data.demonstracao === false);
-      }
-    }).catch(() => {});
-    return () => ctrl.abort();
-  }, []);
-  if (!legacy || pathname.startsWith('/pre-inscricao/')) return null;
-  return <Suspense fallback={null}><VitorugaChat /></Suspense>;
+  // The registration page already has its own assistant and back navigation.
+  if (pathname.startsWith('/pre-inscricao/')) return null;
+  return <><Suspense fallback={null}><VitorugaChat /></Suspense></>;
 }
 
 function LegacyCourseRedirect({ type }: { type: 'detalhes' | 'pre-inscricao' }) {
@@ -74,6 +110,7 @@ export default function App() {
     <Router>
       <ScrollToTop />
       <ViewportSize />
+      <SmoothScroll />
       <div className="min-h-screen bg-bg-light text-text-dark font-sans selection:bg-accent selection:text-white antialiased">
         <Suspense fallback={<p role="status">Carregando...</p>}><Routes>
           <Route path="/" element={<Home />} />

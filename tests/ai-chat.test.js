@@ -123,7 +123,8 @@ test('IA: envia apenas catálogo público e conversa mascarada; lê somente cont
             assert.equal(body.model, 'modelo-configurado'); assert.equal(body.max_tokens, 400);
             assert.match(body.messages[0].content, /limite é de 2/);
             assert.ok(body.messages[0].content.includes('Não use markdown, asteriscos, títulos nem tabelas. Use frases curtas e, para listas, linhas começando com •.'));
-            assert.ok(body.messages[0].content.includes('Responda a todas as perguntas da mensagem que forem sobre os cursos ou o programa (ex.: se perguntarem se precisa pagar, diga que é gratuito).'));
+            assert.ok(body.messages[0].content.includes('exclusivas para quem mora ou trabalha em Vitória (ES)'));
+            assert.doesNotMatch(body.messages[0].content, /gratuit/);
             assert.doesNotMatch(options.body, /52998224725|ana@example.com|não enviar/);
             return { ok: true, json: async () => ({ choices: [{ message: { content: 'Veja /pre-inscricao/5', reasoning: 'interno' } }] }) };
         },

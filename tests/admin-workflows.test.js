@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const XLSX = require('xlsx');
-const { adminFixture, adminAuth, cookie, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
+const { relDay, adminFixture, adminAuth, cookie, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
 
 async function exercise(db, t) {
     disableNotifications();
@@ -54,7 +54,7 @@ async function exercise(db, t) {
             await json('/cursos/5', 'PUT', body);
             assert.equal((await json('/cursos?id=5'))[0].situacao, 'encerrado');
             await json('/cursos/5', 'PUT', { ...body, publicacao_modo: 'agora' }, 400);
-            const renewed = { ...body, data_inicio: '2026-11-01', data_termino: '2026-12-01', publicacao_modo: 'agora' };
+            const renewed = { ...body, data_inicio: relDay(20), data_termino: relDay(60), publicacao_modo: 'agora' };
             await json('/cursos/5', 'PUT', renewed);
             assert.equal((await json('/api/cursos-public/5')).aceita_inscricoes, true);
             await json('/cursos/5', 'PUT', { ...renewed, publicacao_modo: 'arquivado', status: 'arquivado' });

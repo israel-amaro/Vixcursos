@@ -16,3 +16,44 @@ Horário local de Vitória (ES). Auditoria de código pelos agentes Codex e test
 | A08 · 16h14 | Inventário do cofre Obsidian | Bloqueado | Diretório informado e notas de referência ausentes no perfil acessível. Registro mantido no repositório. |
 
 Próxima verificação: confirmar na demo isolada a gravação pelo chat, o saldo e a leitura administrativa.
+
+## Execução de 9 de dezembro de 2026, 16h23–17h10 (Claude Code, integrador)
+
+A sessão Codex foi interrompida com trabalho não commitado em três worktrees. Por decisão do usuário, o Claude Code assumiu a integração. A ferramenta `claude` CLI continua ausente do PATH (A06). A auditoria independente foi feita por um agente Claude separado, somente leitura, sem acesso às conclusões do integrador.
+
+| ID / hora | Ambiente e comando | Resultado | Evidência e consequência |
+|---|---|---|---|
+| A09 · 16h24 | `git commit` nas worktrees qv-api, qv-dados, qv-portal e na árvore principal | Aprovado | Checkpoints `ba8b701`, `35235e8`, `0acc284`, `bbae698`. `git fetch`: origin/main sem commits novos. Merges sem conflito. |
+| A10 · 16h26 | `npm run build` após o merge | Reprovado → corrigido | Faltavam `src/portal.css`, `src/pages/inscricao-chat.css` e a prop `cursoSelecionado`. Arquivos criados e prop adicionada. |
+| A11 · 16h28 | `npm test` | Reprovado → corrigido | 10 falhas: fixtures com datas fixas vencidas e regras novas (lotada fecha; sem lista de espera nova). Fixtures relativas ao relógio; testes ajustados à regra, sem enfraquecer asserções (vencedor único na última vaga). |
+| A12 · 16h31 | Demo: aberto, repetição, chave reaproveitada, duplicado, futuro, encerrado, lotado, cancelado, em andamento, inexistente, sem vínculo, sem confirmação, Origin externo, `/inscricao` legado, admin sem sessão | Aprovado | 201 → 200 com o mesmo protocolo; 409 nos demais estados; 400 sem vínculo; 403 de origem externa; 404 no fluxo legado; 401 na gestão. |
+| A13 · 16h32 | Demo: 10 inscrições simultâneas para 6 vagas | Aprovado | 6× 201 e 4× 409; a turma passa a "Vagas esgotadas". |
+| A14 · 16h32 | `npm run demo:seed -- --restaurar` | Aprovado | Vagas da turma 5 voltam a 7. |
+| A15 · 16h40 | `node --test tests/demo-flow.test.js` | Reprovado → corrigido | O E2E revelou que "Corrigir meu vínculo" perdia a turma escolhida. Corrigido em PreInscricao.tsx. |
+| A16 · 16h42 | Seed duas vezes (teste) | Aprovado | A segunda execução não regrava. ≥5 abertas, 2 futuras, 1 lotada, 1 cancelada, unicidade, integridade referencial, cronologia, só `@example.com`. |
+| A17 · 16h42 | E2E do chat em navegador real (390 px) | Aprovado | Pessoa inelegível bloqueada sem dados; "eu trablaho em vitoria" é aceito; retomada após reload; clique duplo grava uma inscrição; protocolo igual ao do banco; vagas −1; indicadores e CSV reconciliados; CSV sem e-mails; código de gestão de uso único. |
+| A18 · 16h45 | `scripts/capturas.cjs` em 6 larguras | Aprovado | Sem erros de console, falhas de rede ou rolagem horizontal. `docs/evidencias/depois`. |
+| A19 · 16h50 | Auditoria independente (agente Claude) | 8 achados | Detalhes abaixo. O agente também registrou `npm test` com 49 aprovados, 0 falhas e 4 pulados. |
+| A20 · 16h55 | Pedido do usuário: manter o design atual dele | Aplicado | Restaurados os componentes de origin/main (78f9a34). A reescrita do Codex fica em `implementacao/qv-portal`. Alterações apenas em detalhes: elegibilidade no hero, no catálogo e no detalhe; lotada sem lista de espera; turmas abertas primeiro; assistente com a paleta do portal. |
+| A21 · 17h05 | `npm run build`, `npm test`, capturas | Aprovado | 53 testes: 49 aprovados, 0 falhas, 4 pulados (Firebase real, `TEST_FIREBASE`). |
+
+### Pareceres da auditoria independente
+
+| Achado | Gravidade | Tratamento |
+|---|---|---|
+| A1: indicadores calculavam a situação sem o modo demo e divergiam do catálogo em ofertas com requisitos ou sem período | Média | Corrigido (`demo-indicators.js` usa `{ demo: true }` e o relógio do catálogo) |
+| A2: relógio controlado não chegava a `/api/chat/inscricoes` nem a `/chat` | Baixa | Corrigido (`clock()` em server.js) |
+| A3: o quiz do Vitoruga recomendava turmas fechadas | Baixa | Corrigido (filtra `aceita_inscricoes` e vagas) |
+| A4: o quiz de interesse (fora da demo) pede contato antes do vínculo, e o servidor não valida vínculo | Média | **Pendente.** Rota desativada na demo. Requer decisão sobre o fluxo de avisos |
+| A5: a mensagem do admin contradizia a regra de encerramento | Baixa | Corrigido |
+| A6: validações de nome e e-mail diferentes entre cliente e servidor | Baixa | Corrigido (mesmas regras) |
+| A7: a demo não envia Content-Security-Policy | Baixa | **Pendente.** Os HTML do admin usam scripts inline. Exige teste antes de ativar |
+| A8: nome e endereço não são mascarados antes do Groq (fora da demo) | Baixa | **Pendente.** Documentado. Na demo, a IA está desligada |
+
+O agente confirmou: elegibilidade no servidor, transação e idempotência, estados, isolamento da demo, autenticação da gestão, CSRF e DNS rebinding, rate limit, CSV sem dados pessoais e logs sem dados pessoais. Ele criou uma inscrição de teste (QV-000145), removida pelo `--restaurar`.
+
+### Riscos residuais
+
+Elegibilidade autodeclarada. O hero, o "Como funciona" e o Sobre restaurados do design do usuário afirmam "gratuitos, com certificado", "Programa oficial da Prefeitura" e usam a marca da Prefeitura. O prompt pede confirmação institucional para essas afirmações, e a decisão cabe ao usuário. Os testes Playwright antigos (`tests/e2e`) não foram reexecutados. Lighthouse e o leitor de tela não foram executados.
+
+Próxima ação: o usuário valida o design em http://127.0.0.1:4173 e decide sobre as afirmações institucionais (A4 e A7 em seguida).

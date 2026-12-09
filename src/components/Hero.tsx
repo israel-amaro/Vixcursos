@@ -1,20 +1,41 @@
-import { ArrowDown, ArrowRight, MapPin } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
+import HeroAction from './HeroAction';
+import { heroImages } from '../lib/courseImages';
 
-export default function Hero({ abertas }: { abertas: number | null }) {
-  return <section aria-labelledby="hero-title" className="q-hero">
-    <div className="q-wrap q-herogrid">
-      <div className="q-herocopy" data-enter>
-        <p className="q-kicker"><span aria-hidden="true" /> Qualificação profissional</p>
-        <h1 id="hero-title">Aprenda um<br/><em>novo ofício.</em></h1>
-        <p className="q-lead">Cursos exclusivos para quem <strong>mora ou trabalha em Vitória (ES).</strong> Encontre uma turma e faça sua inscrição pelo assistente.</p>
-        <div className="q-actions"><Link className="q-btn" to="/#cursos-section" aria-label="Encontrar meu curso no catálogo">Encontrar cursos <ArrowRight size={19} aria-hidden="true" /></Link><Link className="q-textlink" to="/#como-funciona">Como se inscrever <ArrowDown size={15} aria-hidden="true" /></Link></div>
-        <p className="q-demoline"><MapPin size={15} aria-hidden="true" /> Vitória, ES <span aria-hidden="true">/</span> Ambiente demonstrativo</p>
+export default function Hero({ courses }: { courses: { vagas_disponiveis: number; aceita_inscricoes?: boolean }[] }) {
+  const open = courses.filter(course => course.aceita_inscricoes !== false && course.vagas_disponiveis > 0);
+  return (
+    <section aria-labelledby="hero-title" className="course-hero">
+      <div className="course-hero-photos" aria-hidden="true">
+        <img src={heroImages[1].src} srcSet={heroImages[1].srcSet} sizes="(min-width: 810px) 25vw, 50vw" alt="" fetchPriority="high" />
+        <img src={heroImages[2].src} srcSet={heroImages[2].srcSet} sizes="(min-width: 810px) 25vw, 50vw" alt="" fetchPriority="high" />
+        <img src={heroImages[0].src} srcSet={heroImages[0].srcSet} sizes="25vw" alt="" loading="lazy" decoding="async" className="hero-extra-photo" />
+        <img src={heroImages[3].src} srcSet={heroImages[3].srcSet} sizes="25vw" alt="" loading="lazy" decoding="async" className="hero-extra-photo" />
       </div>
-      <div className="q-herophoto">
-        <img src="/imagem/cursos/confeccao-1200.webp" srcSet="/imagem/cursos/confeccao-640.webp 640w, /imagem/cursos/confeccao-1200.webp 1200w" sizes="(max-width: 740px) 100vw, 50vw" alt="Profissional trabalhando em uma máquina de costura." fetchPriority="high" />
-        {abertas !== null && <div className="q-photofact"><span className="q-factnumber">{String(abertas).padStart(2, '0')}</span><span>{abertas === 1 ? 'turma com inscrição aberta' : 'turmas com inscrição aberta'}</span></div>}
+      <div className="course-hero-shade" />
+      <div className="course-hero-content">
+        <p className="course-hero-location">Qualificação profissional · Vitória, ES</p>
+        <h1 id="hero-title">
+          <span className="hero-line"><span>Seu próximo</span></span>
+          <span className="hero-line"><span>passo começa</span></span>
+          <span className="hero-line"><span>aqui.</span></span>
+        </h1>
+        <p className="course-hero-description">Aprenda uma profissão. Descubra novas possibilidades. Cursos gratuitos, com certificado.</p>
+        <p className="mb-6 inline-flex max-w-xl items-start gap-2.5 rounded-2xl border border-white/25 bg-black/35 px-4 py-3 text-left text-[15px] leading-snug text-white backdrop-blur-sm">
+          <ShieldCheck className="mt-0.5 h-5 w-5 flex-none text-[var(--vitoria-gold)]" aria-hidden="true" />
+          <span><strong className="font-semibold">Exclusivo para quem mora ou trabalha em Vitória (ES).</strong> Quem mora em outra cidade e trabalha em Vitória também pode se inscrever.</span>
+        </p>
+        <HeroAction />
       </div>
-    </div>
-  </section>;
+      <div className="course-hero-bottom">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/30 px-3.5 py-1.5 backdrop-blur-sm">
+          <span className="h-2 w-2 rounded-full bg-[var(--vitoria-green)]" aria-hidden="true" />
+          <span>{open.length > 0 ? `${open.length} ${open.length === 1 ? 'curso com vagas abertas' : 'cursos com vagas abertas'}` : 'Conheça as oportunidades'}</span>
+        </span>
+        <span className="hidden text-[13px] font-medium tracking-wide text-white/80 sm:inline" aria-hidden="true">
+          Role para explorar ↓
+        </span>
+      </div>
+    </section>
+  );
 }

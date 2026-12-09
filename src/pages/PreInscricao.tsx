@@ -90,7 +90,8 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
     setBusca(''); atualizar({ etapa: 'escolha', curso: 0, nomeCurso: '', envio: undefined, chave: crypto.randomUUID() });
   }
   function declarar(v: Vinculo | 'nenhum') {
-    if (v === 'nenhum') { atualizar({ ...nova(0), etapa: 'inelegivel' }); return; }
+    // Sem vínculo, nenhum dado pessoal é coletado; a turma escolhida fica guardada caso a pessoa corrija a resposta.
+    if (v === 'nenhum') { atualizar({ ...nova(c.curso), etapa: 'inelegivel' }); return; }
     const escolhida = curso?.aceita_inscricoes && curso.vagas_disponiveis > 0;
     atualizar({ vinculo: v, etapa: escolhida ? 'oferta' : 'escolha', nomeCurso: escolhida ? curso.nome : '', curso: escolhida ? curso.id : 0 });
     if (c.curso && !escolhida) setAviso('A turma selecionada está indisponível. Você pode escolher outra oferta.');
@@ -104,10 +105,11 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
       if (vinculo) declarar(vinculo);
       else setAviso('Qual das opções abaixo descreve seu vínculo com o município de Vitória, no Espírito Santo?');
     } else if (c.etapa === 'nome') {
-      if (valor.length < 2 || valor.length > 80 || !/\p{L}/u.test(valor)) { setAviso('Informe um nome fictício de 2 a 80 caracteres.'); return; }
+      // Mesmas regras do servidor (server/chat-enrollment.js).
+      if (valor.length < 2 || valor.length > 120 || !/\p{L}/u.test(valor) || /[\p{C}<>]/u.test(valor)) { setAviso('Informe um nome fictício de 2 a 120 caracteres, sem os símbolos < e >.'); return; }
       atualizar({ nome: valor, etapa: 'email' });
     } else if (c.etapa === 'email') {
-      if (!/^[a-z0-9._+%-]+@example\.com$/i.test(valor) || valor.length > 120) { setAviso('Use um endereço fictício que termine em @example.com.'); return; }
+      if (!/^[a-z0-9][a-z0-9._+-]{0,63}@example\.com$/.test(valor.toLowerCase())) { setAviso('Use um endereço fictício que termine em @example.com.'); return; }
       atualizar({ email: valor.toLowerCase(), etapa: 'revisao' });
     }
   }
@@ -145,6 +147,14 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
     concluida: 'Inscrição registrada', cadastro: 'Cadastro',
   };
   const mostrarCampo = ['nome','email','vinculo'].includes(c.etapa);
+  // Transcrição das respostas já dadas, reconstruída do estado da conversa (nada além do que a pessoa informou).
+  const ordem: Etapa[] = ['vinculo','escolha','oferta','nome','email','revisao','concluida'];
+  const passou = (e: Etapa) => ordem.indexOf(c.etapa) > ordem.indexOf(e);
+  const historico: [string, string][] = [];
+  if (c.vinculo && c.etapa !== 'inelegivel') historico.push(['Você mora ou trabalha em Vitória?', c.vinculo === 'morador' ? 'Moro em Vitória.' : 'Trabalho em Vitória.']);
+  if (c.nomeCurso && passou('oferta')) historico.push(['Qual turma você escolheu?', c.nomeCurso]);
+  if (c.nome && passou('nome')) historico.push(['Nome fictício', c.nome]);
+  if (c.email && passou('email')) historico.push(['E-mail de teste', c.email]);
   function reiniciar() { setC(nova(0)); setTexto(''); setAviso(''); setBusca(''); setVerFicha(false); setConfirmarSaida(false); }
   return <main className="qv-atendimento">
     <header className="qv-at-top"><Link to="/" aria-label="Qualifica Vix, página inicial">Qualifica <b>Vix</b></Link><Link to={linkCatalogo}><ArrowLeft size={16}/> Catálogo</Link></header>
@@ -158,11 +168,13 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
       <section className="qv-dialogo" aria-label="Conversa de inscrição">
         <div className="qv-dialogo-top"><span className="qv-bot-icon"><MessageCircle size={21}/></span><div><strong>Assistente de inscrição</strong><small>{inicial.demo ? 'Demonstração com dados fictícios' : 'Qualifica Vix'}</small></div></div>
         <div className="qv-dialogo-body">
+          {historico.length > 0 && c.etapa !== 'concluida' && <div className="qv-historico" aria-label="Respostas anteriores">{historico.map(([pergunta, resposta]) =>
+            <div key={pergunta} style={{ display: 'contents' }}><p className="qv-balao bot">{pergunta}</p><p className="qv-balao eu">{resposta}</p></div>)}</div>}
           <p className="qv-tipo">Etapa {fase+1} de 4</p><h2 ref={titulo} tabIndex={-1}>{perguntas[c.etapa]}</h2>
           {c.etapa === 'vinculo' && <><p>Olá! Os cursos são exclusivos para quem mora ou trabalha no município de Vitória (ES). Qual é o seu vínculo?</p>
             <div className="qv-acoes">{([['morador','Moro em Vitória'],['trabalhador','Trabalho em Vitória'],['nenhum','Nenhum dos dois']] as const).map(([v,label])=>
               <button key={v} onClick={()=>declarar(v)}>{label}<ChevronRight size={16}/></button>)}</div></>}
-          {c.etapa === 'inelegivel' && <><p>Agradecemos seu interesse. Se você mora em outra cidade e trabalha em Vitória, pode se inscrever como trabalhador. Sem nenhum desses vínculos, a inscrição termina aqui.</p><button className="qv-sec" onClick={reiniciar}>Corrigir meu vínculo</button></>}
+          {c.etapa === 'inelegivel' && <><p>Agradecemos seu interesse. Se você mora em outra cidade e trabalha em Vitória, pode se inscrever como trabalhador. Sem nenhum desses vínculos, a inscrição termina aqui.</p><button className="qv-sec" onClick={()=>atualizar({ ...nova(c.curso), etapa: 'vinculo' })}>Corrigir meu vínculo</button></>}
           {c.etapa === 'escolha' && <><p>Estas turmas estão com inscrições abertas e vagas disponíveis.</p>
             <label className="qv-campo">Buscar por curso ou área<input value={busca} onChange={e=>setBusca(e.target.value)} type="search" placeholder="Ex. informática"/></label>
             <div className="qv-acoes">{visiveis.map(o=><button onClick={()=>selecionar(o)} key={o.id}><span><strong>{o.nome}</strong><small>{o.modalidade || 'Modalidade não informada'} · {o.vagas_disponiveis} vagas</small></span><ChevronRight size={16}/></button>)}</div>
@@ -174,7 +186,7 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
           {c.etapa === 'email' && <p>Use um endereço terminado em <strong>@example.com</strong>. A demonstração registra o e-mail apenas para identificar inscrições repetidas. Nenhuma mensagem será enviada.</p>}
           {mostrarCampo && <form onSubmit={e=>{e.preventDefault(); responder();}}>
             <label className="qv-campo">{c.etapa === 'vinculo' ? 'Ou escreva seu vínculo' : c.etapa === 'nome' ? 'Nome fictício' : 'E-mail fictício'}
-              <input value={texto} maxLength={c.etapa === 'nome' ? 80 : 120} onChange={e=>setTexto(e.target.value)} type={c.etapa === 'email' ? 'email' : 'text'} autoComplete="off" />
+              <input value={texto} maxLength={c.etapa === 'nome' ? 120 : 80} onChange={e=>setTexto(e.target.value)} type={c.etapa === 'email' ? 'email' : 'text'} autoComplete="off" />
             </label><button className="qv-pri" disabled={!texto.trim()} type="submit">Enviar resposta <ArrowRight size={16}/></button></form>}
           {c.etapa === 'nome' && <button className="qv-sec" onClick={()=>atualizar({ nome: 'Pessoa de Demonstração', etapa:'email' })}>Usar nome de exemplo</button>}
           {c.etapa === 'email' && <button className="qv-sec" onClick={()=>atualizar({ email: 'participante.'+c.chave.slice(0,12)+'@example.com', etapa:'revisao' })}>Gerar e-mail de exemplo</button>}
