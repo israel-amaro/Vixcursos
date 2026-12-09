@@ -8,6 +8,9 @@ const local = (name: string): CourseImage => ({
   local: true,
 });
 
+// Fotos reais de turmas itinerantes do programa, disponíveis em uma única largura.
+const single = (path: string): CourseImage => ({ src: path, srcSet: `${path} 512w`, local: true });
+
 const unsplash = (id: string): CourseImage => {
   const url = (w: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&q=70&w=${w}`;
   return { src: url(640), srcSet: `${url(640)} 640w, ${url(1200)} 1200w`, local: false };
@@ -15,6 +18,8 @@ const unsplash = (id: string): CourseImage => {
 
 // Order matters: the first rule whose keywords appear in the course name or category wins.
 const rules: [string[], () => CourseImage][] = [
+  [['escola movel', 'panific'], () => single('/imagem/caretaalimento.webp')],
+  [['carreta', 'itinerante'], () => single('/imagem/carretaqualifica.webp')],
   [['enfermag', 'saude', 'cuidador', 'socorro'], () => local('saude')],
   [['barbe', 'cabele', 'beleza', 'estetica', 'manicure', 'unha', 'maquiag'], () => local('beleza')],
   [['gastronom', 'cozinha', 'confeit', 'panific', 'bolo', 'alimenta', 'salgad'], () => local('gastronomia')],

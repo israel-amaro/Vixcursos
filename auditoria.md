@@ -57,3 +57,15 @@ O agente confirmou: elegibilidade no servidor, transação e idempotência, esta
 Elegibilidade autodeclarada. O hero, o "Como funciona" e o Sobre restaurados do design do usuário afirmam "gratuitos, com certificado", "Programa oficial da Prefeitura" e usam a marca da Prefeitura. O prompt pede confirmação institucional para essas afirmações, e a decisão cabe ao usuário. Os testes Playwright antigos (`tests/e2e`) não foram reexecutados. Lighthouse e o leitor de tela não foram executados.
 
 Próxima ação: o usuário valida o design em http://127.0.0.1:4173 e decide sobre as afirmações institucionais (A4 e A7 em seguida).
+
+## Revisão visual de 9 de dezembro de 2026, por volta das 17h40
+
+| ID | Achado (usuário + inspeção) | Tratamento | Evidência |
+|---|---|---|---|
+| V01 | Hero: CTA duplicado no cabeçalho, título genérico, descrição e caixa de elegibilidade repetidas e desalinhadas, contador solto no canto, ícone solto no balão | Bloco único centralizado; o cabeçalho leva ao assistente; ícone removido | `inicio-*.png` |
+| V02 | Páginas internas sem referência a Vitória | Ilustrações em traço que já estavam no projeto, com legenda | `detalhe-*`, `sobre-*`, `assistente-*` |
+| V03 | Fotos de curso genéricas e repetidas: temas da demo sem foto caíam na mesma imagem | Temas realinhados às fotos reais; as 7 turmas abertas têm fotos distintas; fechadas em cinza | `inicio-1440.png` |
+| V04 | No celular, o botão do Vitoruga cobria o contador do hero | Espaço inferior no hero | `inicio-375.png` |
+| V05 | Capturas de página inteira sem as imagens lazy | O script rola a página antes da captura | `scripts/capturas.cjs` |
+
+Pendências: as fotos de "administração" e "confecção" são imagens de banco, e as ilustrações de Vitória têm 512 px. Para eliminar todas as repetições é preciso ter mais fotos reais de turmas (`public/imagem/proficao` + `scripts/fotos-cursos.cjs`). `npm test`: 49 aprovados, 0 falhas, 4 pulados.

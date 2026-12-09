@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, MapPin, MessageCi
 import { carregarCatalogo, formatarData, interpretarVinculo, normalizar } from '../lib/inscricaoChat';
 import type { Envio, Oferta, Vinculo } from '../lib/inscricaoChat';
 import './inscricao-chat.css';
+import VitoriaBackdrop from '../components/VitoriaBackdrop';
 
 const Cadastro = lazy(() => import('./InscricaoCadastral'));
 const prazo = 30 * 60 * 1000;
@@ -156,7 +157,8 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
   if (c.nome && passou('nome')) historico.push(['Nome fictício', c.nome]);
   if (c.email && passou('email')) historico.push(['E-mail de teste', c.email]);
   function reiniciar() { setC(nova(0)); setTexto(''); setAviso(''); setBusca(''); setVerFicha(false); setConfirmarSaida(false); }
-  return <main className="qv-atendimento">
+  return <main className="qv-atendimento vitoria-host">
+    <VitoriaBackdrop name="ponte" caption className="right-0 bottom-0" />
     <header className="qv-at-top"><Link to="/" aria-label="Qualifica Vix, página inicial">Qualifica <b>Vix</b></Link><Link to={linkCatalogo}><ArrowLeft size={16}/> Catálogo</Link></header>
     <div className="qv-at-layout">
       <aside className="qv-at-aside"><p className="qv-tipo">Atendimento ao cidadão</p><h1>Inscrição pelo chat</h1>

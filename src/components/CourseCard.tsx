@@ -83,7 +83,7 @@ export default function CourseCard({ course, onDetails }: { course: PublicCourse
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover object-[50%_25%]"
+          className={`h-full w-full object-cover object-[50%_25%] transition-[filter] ${status.tone === 'closed' ? 'grayscale opacity-80' : ''}`}
         />
         <PhotoReveal />
         <span className={`absolute left-3 top-3 rounded-full px-3 py-1.5 text-[13px] font-bold tracking-tight ${toneClass[status.tone]}`}>

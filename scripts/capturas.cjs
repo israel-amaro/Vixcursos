@@ -21,7 +21,9 @@ const pages = [['inicio', '/'], ['detalhe', '/detalhes/1'], ['assistente', '/pre
         page.on('requestfailed', r => problems.push(`${width}px falha de rede: ${r.url()}`));
         for (const [name, url] of pages) {
             await page.goto(base + url, { waitUntil: 'networkidle' });
-            await page.waitForTimeout(300);
+            // Rola até o fim para carregar imagens lazy antes da captura de página inteira.
+            await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); } window.scrollTo(0, 0); });
+            await page.waitForTimeout(400);
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             if (overflow > 0) problems.push(`${width}px ${name}: rolagem horizontal de ${overflow}px`);
             await page.screenshot({ path: path.join(out, `${name}-${width}.png`), fullPage: name !== 'assistente' });

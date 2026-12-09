@@ -4,7 +4,7 @@
 
 O Qualifica Vix reúne a oferta de qualificação profissional de um município e o acompanhamento das inscrições em um único lugar. Comunica qualificação, empregabilidade, inclusão e eficiência da gestão pública. Públicos: cidadãos, trabalhadores, gestores municipais, secretarias e equipes de TI.
 
-**Situação institucional:** demonstração de proposta tecnológica. Não há vínculo formal, chancela, brasão ou marca oficial da Prefeitura de Vitória na interface. Gratuidade, certificados, benefícios e números oficiais **não** são afirmados até confirmação institucional.
+**Situação institucional:** o usuário (responsável pelo projeto) confirmou em 09/12/2026 que os cursos são **gratuitos e oferecidos pela Prefeitura de Vitória**; o portal usa essa mensagem e a marca da Prefeitura. O ambiente de apresentação continua identificado como demonstrativo (dados fictícios). Certificados, benefícios e números oficiais seguem dependentes de confirmação.
 
 ## Regra de elegibilidade (obrigatória)
 

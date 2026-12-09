@@ -1,3 +1,4 @@
+import VitoriaBackdrop from './VitoriaBackdrop';
 import { Link } from 'react-router-dom';
 import BrandLogo from './BrandLogo';
 
@@ -9,7 +10,8 @@ const social = [
 
 export default function Footer({ onOpenSurvey }: { onOpenSurvey?: () => void }) {
   return (
-    <footer className="border-t border-[var(--line)] bg-white px-4 pb-28 pt-12 sm:px-6 sm:pb-12">
+    <footer className="vitoria-host border-t border-[var(--line)] bg-white px-4 pb-28 pt-12 sm:px-6 sm:pb-12">
+      <VitoriaBackdrop name="ponte" className="right-0 bottom-0" />
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center gap-4">
           <BrandLogo className="h-12 w-auto" />

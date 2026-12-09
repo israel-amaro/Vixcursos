@@ -1,3 +1,4 @@
+import VitoriaBackdrop from '../components/VitoriaBackdrop';
 import { startLabel } from '../lib/images';
 import { courseImage } from '../lib/courseImages';
 import { useState, useEffect } from 'react';
@@ -153,7 +154,8 @@ export default function Detalhes() {
         </div>
 
         {/* Hero Details Block */}
-        <section className="grid grid-cols-1 gap-8 border border-[var(--line)] bg-white p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
+        <section className="vitoria-host grid grid-cols-1 gap-8 border border-[var(--line)] bg-white p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
+          <VitoriaBackdrop name="palacio" caption className="left-0 bottom-0 [&_img]:[mask-image:linear-gradient(270deg,transparent_0%,#000_35%)]" />
           <div className="flex flex-col items-start justify-center text-left lg:col-span-7">
             <span className="mb-4 rounded-full border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-1 text-[13px] font-bold uppercase tracking-wide text-[var(--brand)]">
               {course.categoria}

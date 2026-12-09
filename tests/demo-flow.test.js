@@ -60,9 +60,13 @@ test('Chat: inscrição completa, persistência após reload, recusa de inelegí
             const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
             const errors = []; page.on('pageerror', e => errors.push(e.message));
             await page.goto(base + '/');
-            await page.getByText('Exclusivo para quem mora ou trabalha em Vitória (ES).').first().waitFor();
-            await page.locator('#buscar-curso, input[type=search]').first().fill('planilhas');
-            await page.getByRole('button', { name: /Planilhas para o trabalho$/ }).first().click();
+            // Regra de elegibilidade na primeira dobra, sem rolar.
+            const hero = page.locator('.course-hero-description');
+            await hero.waitFor();
+            assert.match(await hero.textContent(), /exclusiva para quem mora ou trabalha em Vitória \(ES\)/);
+            assert.ok((await hero.boundingBox()).y + 40 < 844, 'regra visível sem rolagem');
+            await page.locator('#buscar-curso, input[type=search]').first().fill('cozinha');
+            await page.getByRole('button', { name: /Cozinha básica e boas práticas$/ }).first().click();
             await page.waitForURL(/\/pre-inscricao\/1$/);
 
             // Inelegível: termina sem pedir dados.
@@ -76,7 +80,7 @@ test('Chat: inscrição completa, persistência após reload, recusa de inelegí
             await page.getByRole('button', { name: 'Enviar resposta' }).click();
             await page.getByRole('button', { name: 'Trocar de turma' }).waitFor();
             await page.getByRole('button', { name: 'Trocar de turma' }).click();
-            await page.getByRole('button', { name: /Planilhas para o trabalho/ }).click();
+            await page.getByRole('button', { name: /Cozinha básica e boas práticas/ }).click();
             await page.getByRole('button', { name: 'Escolher esta turma' }).click();
             await page.getByLabel('Nome fictício').fill('Pessoa Demonstração E2E');
             await page.getByRole('button', { name: 'Enviar resposta' }).click();
@@ -112,7 +116,7 @@ test('Chat: inscrição completa, persistência após reload, recusa de inelegí
             assert.equal(all.totais.inscricoes, state.preInscricoes.length);
             assert.equal(all.totais.pessoas, new Set(state.preInscricoes.map(i => i.usuario_id)).size);
             const csv = await (await fetch(base + '/api/admin/demo/indicadores.csv', { headers: { Cookie: cookie } })).text();
-            assert.match(csv, /Planilhas para o trabalho/); assert.doesNotMatch(csv, /@example\.com/);
+            assert.match(csv, /Cozinha básica e boas práticas/); assert.doesNotMatch(csv, /@example\.com/);
         } finally { await browser.close(); }
     });
 });

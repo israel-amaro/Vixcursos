@@ -1,3 +1,4 @@
+import VitoriaBackdrop from '../components/VitoriaBackdrop';
 import { imageSrcSet } from '../lib/images';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -15,7 +16,8 @@ export default function Sobre() {
       <Header />
 
       {/* Faixa Hero Institucional Editorial */}
-      <section className="border-b-4 border-[var(--vitoria-gold)] bg-[#00486c] px-4 py-14 text-white sm:px-6 sm:py-20">
+      <section className="vitoria-host border-b-4 border-[var(--vitoria-gold)] bg-[#00486c] px-4 py-14 text-white sm:px-6 sm:py-20">
+        <VitoriaBackdrop name="santuario" caption className="right-0 bottom-0" />
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="flex flex-col items-start text-left lg:col-span-7">
             <span className="mb-5 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[13px] font-bold uppercase tracking-wide text-white">

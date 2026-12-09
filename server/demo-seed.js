@@ -1,22 +1,23 @@
 const { createLocalState } = require('./local-db');
 const { localDay } = require('./course-state');
 
-// Each specification gives its area (existing catalog ID), scenario, capacity, and sample enrollments.
+// Cada oferta: nome, área (ID do catálogo existente), cenário, vagas, inscrições de exemplo, descrição e local (ID).
+// Os temas acompanham as fotos reais de turmas do programa em public/imagem, para que cada turma aberta tenha foto própria.
 const offers = [
-    ['Planilhas para o trabalho', 22, 'aberto', 28, 14, 'Organize dados, escreva fórmulas e monte uma planilha de controle de despesas.'],
-    ['Atendimento ao cliente', 6, 'aberto', 24, 11, 'Pratique escuta, registro de pedidos e solução de situações comuns no atendimento.'],
-    ['Logística de estoque', 23, 'aberto', 22, 13, 'Simule o recebimento, a conferência e a separação de itens de um estoque.'],
-    ['Custos para pequenos negócios', 20, 'aberto', 20, 10, 'Calcule despesas, margem e preço de venda a partir de um orçamento fictício.'],
-    ['Fotografia de produtos', 18, 'aberto', 18, 12, 'Experimente enquadramento, luz natural e edição para catálogos de produtos.'],
-    ['Ferramentas digitais de escritório', 22, 'aberto', 24, 11, 'Prepare documentos compartilhados, revise versões e organize arquivos de uma equipe.'],
-    ['Vitrine e exposição de produtos', 38, 'aberto', 18, 9, 'Planeje a exposição de mercadorias e teste formas de organizar uma vitrine.'],
-    ['Organização de eventos', 17, 'futuro', 20, 0, 'Elabore um cronograma e distribua atividades para uma equipe de produção.'],
-    ['Desenho de peças para confecção', 7, 'futuro', 18, 0, 'Interprete medidas e esboce peças para um pequeno projeto de confecção.'],
-    ['Rotinas administrativas', 1, 'historico', 24, 22, 'Organize documentos, faça registros e acompanhe os prazos de um escritório.'],
-    ['Composição de cardápios', 19, 'fechado', 20, 14, 'Combine preparações e estime porções para cardápios de diferentes públicos.'],
-    ['Comunicação para vendas', 38, 'lotado', 12, 12, 'Prepare apresentações breves e pratique o atendimento em situações de venda.'],
-    ['Mapeamento de processos', 20, 'cancelado', 16, 0, 'Desenhe etapas, identifique responsáveis e documente uma rotina de trabalho.'],
-    ['Introdução à programação', 31, 'em_aula', 24, 16, 'Crie pequenos programas com variáveis, decisões e repetições.'],
+    ['Cozinha básica e boas práticas', 19, 'aberto', 24, 14, 'Prepare receitas do dia a dia com higiene, organização da bancada e controle de desperdício.', 13],
+    ['Barbearia e cortes masculinos', 4, 'aberto', 18, 11, 'Pratique cortes, acabamentos e atendimento ao cliente em um salão-escola.', 15],
+    ['Eletricista instalador residencial', 14, 'aberto', 20, 12, 'Monte circuitos, instale tomadas e interruptores e aplique as normas de segurança.', 9],
+    ['Mecânica de motocicletas', 25, 'aberto', 18, 10, 'Faça revisões, troca de peças e diagnóstico básico em motocicletas de baixa cilindrada.', 26],
+    ['Cuidador de idosos', 15, 'aberto', 22, 13, 'Aprenda rotinas de cuidado, alimentação, higiene e prevenção de quedas.', 12],
+    ['Panificação na Escola Móvel', 29, 'aberto', 16, 9, 'Produza pães, massas e salgados na cozinha itinerante da Escola Móvel.', 28],
+    ['Informática na Carreta Digital', 22, 'aberto', 20, 11, 'Use o computador, a internet e as ferramentas de escritório no laboratório itinerante.', 10],
+    ['Costura e ajustes de roupas', 7, 'futuro', 18, 0, 'Faça bainhas, ajustes e pequenos consertos usando máquina de costura reta.', 2],
+    ['Rotinas administrativas', 1, 'futuro', 24, 0, 'Organize documentos, faça registros e acompanhe os prazos de um escritório.', 1],
+    ['Manicure e pedicure', 4, 'historico', 20, 18, 'Técnicas de cuidado com unhas, higienização de materiais e atendimento.', 19],
+    ['Confeitaria básica', 29, 'fechado', 20, 14, 'Bolos, recheios e coberturas para encomendas e pequenos negócios.', 7],
+    ['Montagem de painéis elétricos', 14, 'lotado', 12, 12, 'Leia diagramas e monte painéis de comando simples com segurança.', 27],
+    ['Recepção e atendimento ao público', 6, 'cancelado', 16, 0, 'Atenda pessoalmente e por telefone, registre demandas e encaminhe soluções.', 23],
+    ['Programação para iniciantes', 31, 'em_aula', 24, 16, 'Crie pequenos programas com variáveis, decisões e repetições.', 20],
 ];
 const districts = ['Jardim Camburi', 'Jardim da Penha', 'Santa Martha', 'Bonfim', 'Bento Ferreira'];
 function createDemoState(now = Date.now()) {
@@ -38,7 +39,7 @@ function createDemoState(now = Date.now()) {
             demonstrativo: true,
         });
     }
-    for (const [index, [nome, area, scenario, vagas, sample, descricao]] of offers.entries()) {
+    for (const [index, [nome, area, scenario, vagas, sample, descricao, local]] of offers.entries()) {
         const id = index + 1;
         // Datas variadas por oferta, sempre relativas ao dia do seed (abertura recente, encerramento futuro).
         let opening = -12 + (index % 4), closing = 10 + (index % 5), start = 15 + (index % 3) * 6, end = 45 + (index % 3) * 10;
@@ -48,7 +49,7 @@ function createDemoState(now = Date.now()) {
         if (scenario === 'em_aula') [opening, closing, start, end] = [-36, -12, -8, 9];
         state.cursos.push({
             id, nome, vagas, curso_id: area, categoria_id: area, modalidade_id: index % 3 === 1 ? 2 : 1,
-            local_id: [19, 20, 28, 7, 6][index % 5], status: scenario === 'cancelado' ? 'cancelado' : 'ativo',
+            local_id: local, status: scenario === 'cancelado' ? 'cancelado' : 'ativo',
             descricao, ementa: descricao, carga_horaria: [24, 32, 40][index % 3],
             data_publicacao: instant(Math.min(opening - 3, -3)), criado_em: instant(Math.min(opening - 4, -4)),
             data_abertura_inscricao: day(opening), data_encerramento_inscricao: day(closing),
