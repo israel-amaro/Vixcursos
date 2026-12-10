@@ -18,6 +18,28 @@ Atualizado em 09/12/2026. Estado: Concluído · Em andamento · Pendente · Bloq
 | QV-12 | P2 | Testes E2E Playwright antigos (`tests/e2e`) revisados para o novo portal | QV-05 | Integração | Pendente: não executados nesta entrega |
 | QV-09 | P3 | Homologação institucional e infraestrutura de produção | QV-07 | Instituição e TI | Pendente de definição institucional |
 
+
+## Fase 2 — Portal de Gestão Municipal (iniciada em 10/12/2026)
+
+| ID | Prior. | Entrega e critério | Depende | Estado e evidência |
+|---|---|---|---|---|
+| G-01 | P0 | Diagnóstico da área administrativa e segunda avaliação independente | — | Concluído. auditoria.md (Fase 2), capturas em docs/evidencias/admin-antes |
+| G-02 | P0 | Documentos separados (segurança, auditoria, chatbot) e migração segura v2 do estado | G-01 | Pendente |
+| G-03 | P0 | Equipe com e-mail e senha (Argon2id), sessões revogáveis, bloqueio, recuperação por token, troca de senha, estrutura MFA | G-02 | Pendente |
+| G-04 | P0 | Perfis e permissões no servidor (superadmin, gestor, coordenador, operador, instrutor, auditor) + trilha de auditoria | G-03 | Pendente |
+| G-05 | P0 | Cursos (catálogo) x turmas, assistente de turma com validação de conflitos e datas, cancelamento e reagendamento rastreáveis | G-04 | Pendente |
+| G-06 | P0 | Inscrições: máquina de estados com justificativa, lista de espera, lote, histórico; cidadãos com ficha e possíveis duplicados | G-04 | Pendente |
+| G-07 | P1 | Seed demonstrativo rico e coerente (500 cidadãos, 25 cursos, 40 turmas, 800 inscrições, frequência, certificados, atendimentos) | G-05/06 | Pendente |
+| G-08 | P1 | Login institucional premium e casca da área (sidebar, busca global, breadcrumbs) | G-03 | Pendente |
+| G-09 | P1 | Visão geral executiva e central de pendências calculadas do banco | G-07 | Pendente |
+| G-10 | P1 | Central de relatórios: modelos, filtros, prévia, PDF A4, XLSX, CSV, permissões e LGPD | G-07 | Pendente |
+| G-11 | P2 | Frequência por aula (celular/tablet), risco de evasão, encerramento de turma | G-05 | Pendente |
+| G-12 | P2 | Certificados com código, QR, PDF, lote, revogação e validação pública | G-11 | Pendente |
+| G-13 | P2 | Central do chatbot: funil, abandono por etapa, inelegíveis, FAQ, dúvidas sem resposta | G-02 | Pendente |
+| G-14 | P2 | Calendário, instrutores, unidades, equipe e auditoria navegáveis | G-04 | Pendente |
+| G-15 | P0 | Testes (unitários, integração, E2E, permissões), capturas em 6 larguras, revisão independente | todas | Pendente |
+| G-16 | P0 | Documentação (SPEC, RELEASE, CHANGELOG, AGENTS, CHECKPOINT) e commits pequenos | todas | Pendente |
+
 ## Próxima ação
 
 Usuário valida o design em http://127.0.0.1:4173 e decide sobre afirmações institucionais (gratuidade, certificado, marca da Prefeitura). Depois: A4 (vínculo antes do contato no quiz) e A7 (CSP).

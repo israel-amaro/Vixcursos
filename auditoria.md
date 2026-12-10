@@ -82,3 +82,42 @@ O usuário autorizou buscar imagens na internet. Foram feitas buscas no Wikimedi
 | F04 | `npm run build` e `npm test` | Build aprovado. 49 aprovados, 0 falhas, 4 pulados |
 
 Limites: as fotos de turmas da internet não são do Qualifica Vix (os créditos dizem isso). As obrigações de CC BY-SA para obras derivadas (recorte e compressão) estão atendidas pela atribuição e pela indicação de modificação na página de créditos. Peso total das fotos de Vitória: 5,5 MB em 24 arquivos, carregados por `srcset` e de forma lazy.
+
+## Fase 2 — Diagnóstico da área administrativa, 10 de dezembro de 2026
+
+Integrador: Claude Code. Segunda avaliação: agente Claude independente, somente leitura, sem credenciais nem dados pessoais no pedido. Capturas "antes" em `docs/evidencias/admin-antes/` (login, indicadores, menu, inscritos, interessados, cursos, relatórios, FAQ a 1440 px).
+
+### Inventário e decisão por funcionalidade
+
+| Peça atual | Função | Decisão | Justificativa |
+|---|---|---|---|
+| `admin/login.html` + `src/admin/login.ts` (Firebase Auth ou código de uso único na demo) | Entrada | Substituir | O pedido exige e-mail e senha cadastrados no banco, com perfis. Firebase Auth guarda a senha fora do banco do sistema e não tem papéis. |
+| `server/admin-auth.js`, `server/demo-auth.js`, `server/admin-access.json` | Sessão admin binária | Substituir | Sem papéis (`admin-auth.js:21`), logout só apaga o cookie, sem limite de tentativas; `admin-access.json` versiona um UID real. |
+| `menu.html` (KPIs + CRUD de turma + configurações) | Gestão de turmas | Reorganizar e expandir | Regras de publicação, janela, bloqueio de vagas abaixo das reservas e exclusão protegida são preservadas no servidor; a tela vira o módulo Turmas com assistente guiado. |
+| `cursos.html` (monitoramento) | Ocupação | Consolidar | Repete dados do menu; vai para o painel e para Turmas. |
+| `inscritos.html` (lista, ficha, situação final, PDF, Excel, link de certificado) | Inscrições | Aprimorar | Sem máquina de estados, sem justificativa, sem autor, exporta a inscrição inteira (CPF, RG, deficiência). |
+| `interessados.html` | Demanda sem vaga | Preservar a função | Integrada à Lista de espera e demanda; mantém os 5 status. |
+| `relatorios.html` | Perfil (gênero, raça, faixa etária, PcD, bairro, objetivo) | Expandir | Vira um modelo da central de relatórios com PDF institucional; o "Excel" atual exporta dados brutos. |
+| `faq.html` | CRUD da FAQ do chat | Reorganizar | Passa para a Central do chatbot, com histórico de alterações na auditoria. |
+| `indicadores.html` + `demo-indicators.js` | Ocupação/vínculo reconciliados, CSV protegido | Promover | Base de cálculo e proteção contra fórmulas reaproveitadas nos relatórios. |
+| `confirmarMatricula` (`inscritos.js:694`) | Nenhum botão usa | Remover | Código morto. |
+| `prazo_confirmacao_horas` | Configurável, nunca usado | Preservar o campo e implementar | Usado para a pendência "validação atrasada". |
+| `/certificado/:id` e pesquisas por link | Link HMAC de 7 dias | Preservar e complementar | Certificados passam a ter registro, código e QR de validação; o link antigo continua funcionando. |
+
+### Achados de segurança da segunda avaliação (todos conferidos)
+
+| # | Achado | Tratamento planejado |
+|---|---|---|
+| S1 | Sem papéis: qualquer conta exporta tudo e muda limites; nada registra o autor | RBAC no servidor (`can(perm)`) e trilha de auditoria |
+| S2 | Excel e `/api/admin/inscricoes` enviam a inscrição inteira | Projeção por papel; exportações com colunas fixas e mínimas |
+| S3 | `protectPages` contornável com `/%61dmin/` e `/Admin/` (confirmado pelo agente) | Área administrativa servida só por rota autenticada com caminho normalizado |
+| S4 | Mutação administrativa em produção sem conferência de Origin | Conferência de Origin em todo método não seguro de `/api/gestao` |
+| S5 | Logout não revoga; sem expiração por inatividade | Sessões no banco (hash), revogação, inatividade de 30 min, validade de 8 h |
+| S6 | CDN sem versão/SRI em páginas com dados pessoais | Nova área sem CDN |
+| S7 | `innerHTML` com mensagens | Nova área em React (escape por padrão) |
+| S9 | Sem limite de tentativas no login | Limite por conta e por IP, bloqueio temporário |
+| S10 | UID real em `admin-access.json` | Arquivo removido da árvore com a troca de autenticação (permanece no histórico; recomenda-se rotacionar) |
+
+### Riscos de dados
+
+O estado inteiro é um documento JSON (Firebase RTDB em produção, uma linha SQLite na demo). Decisão: separar em documentos próprios `seguranca` (equipe, sessões, tokens), `auditoria` (somente acréscimo) e `chatbot` (telemetria sem dados pessoais), para que senhas e sessões não trafeguem com o documento público e a telemetria não dispute a transação de vagas. Na demo, a auditoria grava na mesma transação SQLite da operação; no Firebase, logo após o commit (limitação registrada).
