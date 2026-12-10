@@ -1,0 +1,54 @@
+# Esteira de qualidade do Qualifica Vix: todo pull request e todo push na main precisam passar por
+# typecheck + build, testes de unidade/integração/E2E do chat (node --test) e testes de navegador (Playwright).
+# Para exigir aprovação antes do merge, marque o job "Build e testes" como obrigatório na proteção da main.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Build e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar navegador dos testes
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck e build
+        run: npm run build
+
+      - name: Testes (unidade, integração, E2E do chat)
+        run: npm test
+
+      - name: Testes de navegador (Playwright)
+        run: npx playwright test
+
+      - name: Guardar relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7
