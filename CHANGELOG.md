@@ -15,6 +15,11 @@
 - Um único controle de menu (Ctrl+B); textos internos removidos das telas; relatórios com títulos naturais e nota discreta da base.
 - Painel: comparação anual correta e só com base comparável; "Alunos cursando".
 
+### Inscrição
+- Volta a inscrição interativa original com o Vitoruga (CPF, CEP, dados e protocolo), também na demonstração; regra de elegibilidade na primeira mensagem.
+- Vitoruga flutuante responde saudações, pedidos de ajuda, elegibilidade, gratuidade e a FAQ da equipe.
+- Área pública sem menções a dados fictícios; botão "Fazer inscrição" volta a levar ao catálogo.
+
 ### Segurança e integridade (auditoria independente)
 - Nove achados do Codex corrigidos com testes de regressão (C1–C9 em auditoria.md).
 

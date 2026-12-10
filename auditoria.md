@@ -179,3 +179,16 @@ Briefing em `CODEX_BRIEFING.md`; saída integral em `CODEX_AUDIT.md`. Autorizaç
 
 - **QV-12 (specs antigos):** `admin.spec`, `consistencia.spec` e `curso-form.spec` testavam as páginas do painel antigo, substituídas pela SPA; removidos, com a cobertura transferida para `gestao-api`, `gestao-regressao` e `demo-flow`. `ai-chat.spec` esperava o CPF como primeira pergunta; atualizado para a jornada atual (vínculo com Vitória → turma → cadastro). Um teste instável foi corrigido no próprio teste (esperava a próxima pergunta antes de responder).
 - **Causa raiz no cadastro real:** desde a Fase 1 o serviço escondia toda mensagem 5xx, inclusive a orientação "envio de código indisponível, preencha manualmente". Mensagens escritas pelo próprio serviço passaram a ser exibidas; erros inesperados seguem genéricos (`server/citizen-service.js`).
+
+### Retorno da inscrição interativa com o Vitoruga (10/12/2026, pedido do usuário)
+
+O usuário rejeitou a inscrição simplificada da demonstração (nome e e-mail "fictícios"), criada na Fase 1, e pediu a volta do fluxo original com o Vitoruga. Decisões:
+
+- `/pre-inscricao/:id` volta a abrir `InscricaoCadastral.tsx` (CPF, CEP com validação do município, dados, perfil, termos e protocolo). A primeira mensagem diz que os cursos são gratuitos e exclusivos para quem mora ou trabalha em Vitória (elegibilidade desde o início).
+- Na demonstração, `/api/cidadaos`, `/api/cep`, `/inscricao` e `/api/interessados` deixam de ser bloqueados; tudo grava só no SQLite isolado, sem e-mail nem SMS.
+- Removidos `src/pages/PreInscricao.tsx`, `inscricao-chat.css`, `src/lib/inscricaoChat.ts`, `server/chat-enrollment.js` e `POST /api/chat/inscricoes`: canal simplificado só da demonstração; mantê-los criaria um segundo canal de inscrição sem uso.
+- Elegibilidade continua no servidor (`validateEligibility`); a inscrição grava `vinculo` e `origem: chatbot`. Conclusão e inelegibilidade voltam a alimentar a Central do chatbot.
+- CEP sem internet: faixa oficial de Vitória (29000-000 a 29099-999) reconhecida; fora dela a consulta é necessária.
+- Vitoruga flutuante: respondia "Não entendi" a "boa tarde" e "me ajuda"; agora responde saudação, ajuda, quem pode participar, gratuidade e a FAQ cadastrada pela equipe, sem inventar dados de turmas.
+- Área pública sem "fictício" ou "demonstrativo" (FAQ do certificado, página de validação, marca d'água do certificado). A validação diz que a validade oficial depende de homologação pela Prefeitura.
+- Evidências: `tests/demo-flow.test.js` (inscrição completa no navegador, protocolo gravado, clique duplo, vaga a menos, recusa sem vínculo, reflexo na gestão); `npm test` 76 (72 ok, 0 falhas, 4 pulados); Playwright 8/8; capturas públicas em 6 larguras sem erros.

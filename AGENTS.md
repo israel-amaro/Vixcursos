@@ -21,7 +21,7 @@ Use Node 24 e npm. O cliente usa React, TypeScript e Vite. O Express hospeda a A
 - `server/course-state.js`: situação da oferta (datas em America/Sao_Paulo, vagas, publicação). Nunca recalcule disponibilidade em outro lugar.
 - `server/chat-enrollment.js`: inscrição do chat dentro de `db.mutate` (transação). `server/citizen-service.js`: fluxo cadastral real com CPF e OTP.
 - `server/demo-*.js` e `scripts/demo.js`: ambiente demo isolado em SQLite; recusa produção.
-- `src/pages/PreInscricao.tsx`: assistente (único canal de inscrição). `src/index.css`: tokens da área pública.
+- `src/pages/InscricaoCadastral.tsx` (rota `/pre-inscricao/:id`): inscrição interativa com o Vitoruga, único canal de inscrição do cidadão; grava por `POST /inscricao` (`server/citizen-service.js`, transação com vagas e elegibilidade). `src/components/VitorugaChat.tsx` + `chatReply` em `server/server.js`: assistente flutuante. `src/index.css`: tokens da área pública.
 - `server/gestao/`: Portal de Gestão — `auth.js` (e-mail e senha Argon2id, sessões, recuperação), `perfis.js` (permissões, sempre verificadas no servidor), `dominio.js` (todas as regras e indicadores da gestão), `router.js`, `certificados.js`, `relatorios.js` + `pdf.js` (um documento → prévia, PDF, XLSX, CSV), `migracao.js` (v2 aditiva).
 - `src/gestao/`: SPA da gestão em `/admin` (`ui.tsx` e `gestao.css` são o sistema visual; `paginas/` uma tela por arquivo).
 - Marcas em `public/imagem/marca/` (originais intactos em `original/`; variantes negativas para fundo escuro). Fotos e licenças em `src/lib/photoCredits.json`.

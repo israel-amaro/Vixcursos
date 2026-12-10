@@ -23,3 +23,8 @@ Ponto de retomada do trabalho. Atualize ao fim de cada etapa.
 - Codex CLI 0.165.0 em modo somente leitura: 9 achados confirmados e corrigidos; revisão posterior sem novos problemas.
 - Demo: `npm run demo:seed -- --restaurar` e `npm run demo:start`; senhas das contas fictícias impressas no terminal.
 - Pendente para produção: homologação institucional (marcas, certificação, comprovação de vínculo), SMTP, MFA, hospedagem, usuários reais, auditoria com leitor de tela (QV-08).
+
+## 10/12/2026 — inscrição com o Vitoruga restaurada
+
+- Fluxo original de volta em `/pre-inscricao/:id` (inclusive na demonstração); versão simplificada removida (commit `5ac1984`).
+- Testes: `npm test` 76 (72 ok, 4 pulados); Playwright 8/8; E2E do Vitoruga com protocolo gravado.
