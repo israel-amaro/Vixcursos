@@ -15,7 +15,7 @@ export default function Pendencias() {
   const modulos = [...new Set(dados?.itens.map(i => i.modulo) || [])];
   const itens = (dados?.itens || []).filter(i => modulo === 'todos' || i.modulo === modulo);
   const grupos: [string, string, Pendencia[]][] = [['alta', 'Prioridade alta', itens.filter(i => i.gravidade === 'alta')], ['media', 'Acompanhar nesta semana', itens.filter(i => i.gravidade === 'media')], ['baixa', 'Para conhecimento', itens.filter(i => i.gravidade === 'baixa')]];
-  return <Pagina titulo="Central de pendências" subtitulo="Tudo o que pede ação da equipe, calculado a partir das regras do programa: prazos de validação, vagas liberadas com fila, frequência sem registro, turmas sem fechamento e certificados a emitir."
+  return <Pagina titulo="Central de pendências"
     acoes={<button className="g-btn" onClick={recarregar} disabled={carregando}><RefreshCw /> Atualizar</button>}>
     {erro ? <ErroCarga erro={erro} tentar={recarregar} /> : !dados ? <EsqueletoPagina /> : <>
       <div className="g-filtros"><Segmento rotulo="Módulo" valor={modulo} aoMudar={v => setParams(v === 'todos' ? {} : { modulo: v }, { replace: true })} opcoes={[{ id: 'todos', rotulo: `Todos (${dados.itens.length})` }, ...modulos.map(m => ({ id: m, rotulo: `${m} (${dados.itens.filter(i => i.modulo === m).length})` }))]} /></div>

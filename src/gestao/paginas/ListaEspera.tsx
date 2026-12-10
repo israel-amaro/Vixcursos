@@ -42,7 +42,7 @@ function useBuscaAdiada(valor: string, aoMudar: (v: string) => void) {
 export default function ListaEspera() {
   const filtros = useFiltros('lista-espera', { aba: 'espera', q: '', status: '', area: '' });
   const aba = filtros.valores.aba === 'interesse' ? 'interesse' : 'espera';
-  return <Pagina titulo="Lista de espera e interesse" subtitulo="Quem aguarda vaga em turmas lotadas, por ordem de chegada, e quem pediu aviso de novas turmas. A inscrição acontece somente pelo chatbot."
+  return <Pagina titulo="Lista de espera e interesse"
     migalhas={[{ rotulo: 'Lista de espera' }]}>
     <Abas abas={[{ id: 'espera', rotulo: 'Lista de espera' }, { id: 'interesse', rotulo: 'Interesse espontâneo' }]} ativa={aba} aoMudar={id => filtros.definir({ aba: id, q: '', status: '', area: '' })} />
     {aba === 'espera' ? <Fila filtros={filtros} /> : <Interesse filtros={filtros} />}

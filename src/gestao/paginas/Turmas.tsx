@@ -35,7 +35,7 @@ export default function Turmas() {
     { chave: 'lista_espera', titulo: 'Fila', n: true, opcional: true, render: t => t.lista_espera ? <Selo tom="info" semPonto>{t.lista_espera}</Selo> : '—' },
     { chave: 'fase', titulo: 'Situação', render: t => <Selo tom={FASES[t.fase]?.[1]}>{t.fase === 'inscricoes_abertas' && !t.livres ? 'Lotada' : FASES[t.fase]?.[0] || t.fase}</Selo> },
   ];
-  return <Pagina titulo="Turmas" subtitulo="Cada turma é uma execução de um curso, com datas, horário, unidade, instrutor e vagas. O chatbot oferece apenas turmas publicadas com inscrições abertas."
+  return <Pagina titulo="Turmas"
     acoes={pode('cursos.editar') && <Link className="g-btn primario" to="/turmas/nova"><Plus /> Nova turma</Link>}>
     <div className="g-filtros" style={{ marginBottom: 12 }}><Segmento rotulo="Fase" valor={valores.fase} aoMudar={v => definir({ fase: v })} opcoes={FASE_FILTRO.map(f => ({ id: f.id, rotulo: `${f.rotulo} ${dados ? contagem(f.id) : ''}` }))} /></div>
     <div className="g-filtros">

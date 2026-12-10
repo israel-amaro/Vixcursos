@@ -21,7 +21,7 @@ const POR_PAGINA = 20;
 const normal = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export default function Certificados() {
-  const { pode, sessao } = useSessao();
+  const { pode } = useSessao();
   const aviso = useAviso();
   const confirmar = useConfirmar();
   const emite = pode('certificados.emitir');
@@ -123,7 +123,7 @@ export default function Certificados() {
     </div> },
   ];
 
-  return <Pagina titulo="Certificados" subtitulo="Emita certificados para concluintes, gere vias em PDF e revogue com justificativa. A validação pública confirma a autenticidade pelo código ou QR Code.">
+  return <Pagina titulo="Certificados">
     {erro && <ErroCarga erro={erro} tentar={recarregar} />}
     {!dados && carregando && <EsqueletoPagina />}
     {dados && <>
@@ -136,7 +136,6 @@ export default function Certificados() {
 
       <div style={{ marginBottom: 16 }}><Alerta tom="info" titulo="Como funciona">
         Cada certificado tem código único no formato QV-XXXX-XXXX e QR Code que abre a página pública de validação, que mostra apenas o nome abreviado. Cada download do PDF fica registrado como via. Revogar mantém o registro e passa a exibi-lo como revogado.
-        {sessao?.demonstracao && <> No ambiente de demonstração os PDFs saem com a marca d’água “sem validade oficial”.</>}
       </Alerta></div>
 
       {resultado && <div style={{ marginBottom: 16 }}><Alerta tom={resultado.recusados.length ? 'aviso' : 'sucesso'} titulo={`${resultado.emitidos.length} emitido(s)${resultado.recusados.length ? `, ${resultado.recusados.length} recusado(s)` : ''}`}>

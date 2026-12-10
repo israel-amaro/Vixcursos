@@ -22,7 +22,7 @@ export default function Configuracoes() {
   const filtros = useFiltros('configuracoes', { aba: 'regras' });
   const aba = ['regras', 'conta', 'ambiente'].includes(filtros.valores.aba) ? filtros.valores.aba : 'regras';
   const config = useCarregar(sinal => api<Config>('/api/gestao/configuracoes', { sinal }), []);
-  return <Pagina titulo="Configurações" subtitulo="Regras do programa aplicadas pelo servidor, sua conta de acesso e informações do ambiente." migalhas={[{ rotulo: 'Configurações' }]}>
+  return <Pagina titulo="Configurações" migalhas={[{ rotulo: 'Configurações' }]}>
     <Abas abas={[{ id: 'regras', rotulo: 'Regras do programa' }, { id: 'conta', rotulo: 'Minha conta' }, { id: 'ambiente', rotulo: 'Ambiente' }]} ativa={aba} aoMudar={id => filtros.definir({ aba: id })} />
     {aba === 'conta' ? <Conta /> : config.erro && !config.dados ? <ErroCarga erro={config.erro} tentar={config.recarregar} /> : !config.dados ? <EsqueletoPagina linhas={5} />
       : aba === 'regras' ? <Regras config={config.dados} aoSalvar={config.recarregar} /> : <Ambiente config={config.dados} />}
@@ -129,7 +129,7 @@ function Conta() {
       </section>
       <section className="g-card" aria-labelledby="mfa">
         <div className="g-card-cab"><h2 id="mfa" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><ShieldCheck size={17} aria-hidden /> Verificação em duas etapas</h2><Selo tom="neutro">Em homologação</Selo></div>
-        <div className="g-card-corpo"><p style={{ margin: 0, color: 'var(--g-text-2)' }}>Estrutura preparada no servidor; a ativação depende de homologação. Enquanto isso, use uma senha longa e exclusiva e encerre sessões em dispositivos que você não usa mais.</p></div>
+        <div className="g-card-corpo"><p style={{ margin: 0, color: 'var(--g-text-2)' }}>Disponível após a homologação. Enquanto isso, use uma senha longa e exclusiva e encerre sessões em dispositivos que você não usa mais.</p></div>
       </section>
       <section className="g-card" aria-labelledby="sessoes">
         <div className="g-card-cab"><div><h2 id="sessoes">Sessões abertas</h2><p>Sessões expiram após 30 minutos sem uso ou 8 horas no total.</p></div></div>
@@ -178,8 +178,8 @@ function Ambiente({ config }: { config: Config }) {
     </section>
     <div style={{ display: 'grid', gap: 12 }}>
       {demo ? <Alerta tom="aviso" titulo="Ambiente de demonstração">Banco isolado com pessoas, turmas e números fictícios. Nada daqui é enviado para a base oficial, e o ambiente se recusa a iniciar em modo de produção. Use-o para treinamento e apresentação.</Alerta>
-        : <Alerta tom="sucesso" titulo="Ambiente de produção">Conectado à base oficial do programa. Cada alteração é validada pelo servidor e registrada na trilha de auditoria.</Alerta>}
-      <Alerta tom="info" titulo="Prontidão para produção">As regras de elegibilidade, vagas e inscrição rodam no servidor, com auditoria e senhas protegidas por hash. Antes da operação oficial: provedor de dados configurado, HTTPS, envio de e-mail para redefinição de senha, usuários reais cadastrados pela administração e homologação da verificação em duas etapas.</Alerta>
+        : <Alerta tom="sucesso" titulo="Ambiente de produção">Conectado à base oficial do programa.</Alerta>}
+      <Alerta tom="info" titulo="Prontidão para produção">Antes da operação oficial: provedor de dados configurado, HTTPS, envio de e-mail para redefinição de senha, usuários reais cadastrados pela administração e homologação da verificação em duas etapas.</Alerta>
     </div>
   </div>;
 }

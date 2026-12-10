@@ -71,11 +71,22 @@ function createGestaoRouter(db, staff, options = {}) {
         const atual = D.indicadores(ctx, f);
         let comparacao = null;
         if (f.de && f.ate) {
-            const dias = Math.round((Date.parse(f.ate) - Date.parse(f.de)) / 86400000) + 1;
-            const fimAnterior = new Date(Date.parse(f.de) - 86400000).toISOString().slice(0, 10);
-            const inicioAnterior = new Date(Date.parse(f.de) - dias * 86400000).toISOString().slice(0, 10);
+            // Ano corrente: compara com o mesmo intervalo do ano anterior. Demais períodos: mesma duração imediatamente anterior.
+            let inicioAnterior, fimAnterior;
+            if (f.de.endsWith('-01-01') && f.de.slice(0, 4) === f.ate.slice(0, 4)) {
+                const ano = Number(f.de.slice(0, 4)) - 1;
+                inicioAnterior = `${ano}-01-01`; fimAnterior = `${ano}${f.ate.slice(4)}`;
+                if (!calendarDate(fimAnterior)) fimAnterior = `${ano}-02-28`;
+            } else {
+                const dias = Math.round((Date.parse(f.ate) - Date.parse(f.de)) / 86400000) + 1;
+                fimAnterior = new Date(Date.parse(f.de) - 86400000).toISOString().slice(0, 10);
+                inicioAnterior = new Date(Date.parse(f.de) - dias * 86400000).toISOString().slice(0, 10);
+            }
             const anterior = D.indicadores(ctx, { ...f, de: inicioAnterior, ate: fimAnterior }).totais;
-            comparacao = { de: inicioAnterior, ate: fimAnterior, inscricoes: anterior.inscricoes, confirmadas: anterior.confirmadas, concluidas: anterior.concluidas };
+            // Só há comparação quando o programa já operava em todo o período anterior e a base não é pequena demais.
+            const primeira = ctx.state.preInscricoes.reduce((m, i) => (i.criado_em && localDay(i.criado_em) < m ? localDay(i.criado_em) : m), '9999-12-31');
+            const comparavel = primeira <= inicioAnterior && anterior.inscricoes >= 30;
+            comparacao = { de: inicioAnterior, ate: fimAnterior, comparavel, inscricoes: anterior.inscricoes, confirmadas: anterior.confirmadas, concluidas: anterior.concluidas };
         }
         const chat = chatbot.resumo(await db.doc('chatbot').read(), { de: f.de, ate: f.ate, nomeTurma: id => ctx.turmaPorId.get(id)?.nome });
         const { turmas, ...resto } = atual;
@@ -565,7 +576,7 @@ function createGestaoRouter(db, staff, options = {}) {
         await db.auditLog.append([auditar(req, 'exportacao.inscricoes', { entidade: 'relatorio', resumo: `Exportou ${linhas.length} inscrição(ões) em ${req.path.endsWith('.csv') ? 'CSV' : 'Excel'}${pii(req) ? ' com dados de contato' : ' sem dados de contato'}` })]);
         const nome = `qualifica-vix-inscricoes-${localDay(now())}`;
         if (req.path.endsWith('.csv')) return res.attachment(nome + '.csv').type('text/csv; charset=utf-8').send(csv(colunas, linhas));
-        res.attachment(nome + '.xlsx').type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(xlsx([{ nome: 'Inscrições', colunas, linhas, cabecalho: [[`Qualifica Vix — Inscrições exportadas em ${new Date(now()).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}${demo ? ' — DADOS FICTÍCIOS DE DEMONSTRAÇÃO' : ''}`], []] }]));
+        res.attachment(nome + '.xlsx').type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').send(xlsx([{ nome: 'Inscrições', colunas, linhas, cabecalho: [[`Qualifica Vix — Inscrições exportadas em ${new Date(now()).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}${demo ? ' · base de apresentação, sem dados oficiais' : ''}`], []] }]));
     }));
     router.get('/api/gestao/inscricoes/:id', can('inscricoes.ver'), wrap(async (req, res) => {
         const ctx = await ler();

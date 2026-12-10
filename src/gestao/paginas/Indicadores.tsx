@@ -14,8 +14,9 @@ export default function Indicadores() {
   const { dados, erro, carregando, recarregar } = useCarregar(s => api<Painel & { turmas?: unknown }>(`/api/gestao/painel${qs(filtros)}`, { sinal: s }), [JSON.stringify(filtros)]);
   const opcoes = useCarregar(s => api<Opcoes>('/api/gestao/opcoes', { sinal: s }), []);
   const t = dados?.totais;
-  const varPct = (a?: number, b?: number) => (a === undefined || b === undefined || !b ? null : { valor: a - b, texto: `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}%` });
-  return <Pagina titulo="Indicadores" subtitulo="Análise estratégica da qualificação profissional: demanda, ocupação, resultados acadêmicos e perfil do público, com recortes combináveis."
+  const comparavel = Boolean(dados?.comparacao?.comparavel);
+  const varPct = (a?: number, b?: number) => (!comparavel || a === undefined || b === undefined || !b ? null : { valor: a - b, texto: `${a >= b ? '+' : ''}${Math.round(((a - b) / b) * 100)}%` });
+  return <Pagina titulo="Indicadores"
     acoes={<Link className="g-btn" to={`/relatorios?modelo=executivo${qs(filtros).replace('?', '&')}`}><FileText /> Gerar relatório deste recorte</Link>}>
     <div className="g-filtros">
       <Segmento rotulo="Período" valor={valores.periodo} aoMudar={v => definir({ periodo: v })} opcoes={[{ id: '30', rotulo: '30 dias' }, { id: '90', rotulo: '90 dias' }, { id: 'ano', rotulo: 'Ano' }, { id: 'tudo', rotulo: 'Tudo' }]} />
@@ -27,7 +28,7 @@ export default function Indicadores() {
     {ativos.filter(a => a !== 'periodo').length > 0 && <div className="g-chips">{ativos.filter(a => a !== 'periodo').map(k => <Chip key={k} aoRemover={() => definir({ [k]: '' })}>{k === 'curso' ? opcoes.dados?.cursos.find(c => String(c.id) === valores.curso)?.nome : k === 'local' ? opcoes.dados?.locais.find(l => String(l.id) === valores.local)?.nome : k === 'vinculo' ? (valores.vinculo === 'morador' ? 'Mora em Vitória' : 'Trabalha em Vitória') : valores[k as keyof typeof valores]}</Chip>)}<button className="g-btn fantasma peq" onClick={limpar}>Limpar</button></div>}
     {erro ? <ErroCarga erro={erro} tentar={recarregar} /> : !dados || !t ? <EsqueletoPagina /> : <div style={{ opacity: carregando ? .6 : 1 }}>
       <div className="g-kpis" style={{ ['--cols' as string]: 6 }}>
-        <Kpi rotulo="Inscrições no recorte" valor={fmt.n(t.inscricoes)} delta={varPct(t.inscricoes, dados.comparacao?.inscricoes)} detalhe={dados.comparacao ? `vs. ${fmt.data(dados.comparacao.de)}–${fmt.data(dados.comparacao.ate)}` : `${fmt.n(t.pessoas)} pessoas distintas`} />
+        <Kpi rotulo="Inscrições no recorte" valor={fmt.n(t.inscricoes)} delta={varPct(t.inscricoes, dados.comparacao?.inscricoes)} detalhe={comparavel && dados.comparacao ? `vs. ${fmt.data(dados.comparacao.de)}–${fmt.data(dados.comparacao.ate)}` : `${fmt.n(t.pessoas)} pessoas distintas`} />
         <Kpi rotulo="Confirmadas" valor={fmt.n(t.confirmadas)} delta={varPct(t.confirmadas, dados.comparacao?.confirmadas)} detalhe={`${fmt.pct(t.inscricoes ? t.confirmadas / t.inscricoes : null)} das inscrições`} />
         <Kpi rotulo="Concluintes" valor={fmt.n(t.concluidas)} delta={varPct(t.concluidas, dados.comparacao?.concluidas)} detalhe={`conclusão ${fmt.pct(t.taxa_conclusao)} · evasão ${fmt.pct(t.taxa_evasao)}`} />
         <Kpi rotulo="Indeferidas e canceladas" valor={fmt.n(t.indeferidas + t.canceladas)} detalhe={`${fmt.n(t.indeferidas)} indeferidas`} />
@@ -52,7 +53,6 @@ export default function Indicadores() {
       <section className="g-card g-secao"><div className="g-card-cab"><div><h2>Ocupação das turmas em oferta</h2><p>Situação atual das vagas; ordene pela ocupação para achar turmas que precisam de divulgação.</p></div></div>
         <div className="g-tabela-rolagem" style={{ marginTop: 10 }}><table className="g-tabela" aria-label="Ocupação das turmas"><thead><tr><th>Turma</th><th>Fase</th><th className="n">Vagas</th><th>Ocupação</th><th className="n">Fila</th></tr></thead>
           <tbody>{[...dados.ocupacao_turmas].sort((a, b) => a.ocupadas / a.vagas - b.ocupadas / b.vagas).map(o => <tr key={o.id}><td><Link to={`/turmas/${o.id}`}>{o.nome}</Link><span className="sub">{o.codigo}</span></td><td><Selo tom={FASES[o.fase]?.[1]}>{FASES[o.fase]?.[0]}</Selo></td><td className="n g-num">{o.vagas}</td><td><BarraOcupacao ocupadas={o.ocupadas} vagas={o.vagas} /></td><td className="n g-num">{o.lista_espera || '—'}</td></tr>)}</tbody></table></div></section>
-      <p style={{ color: 'var(--g-muted)', fontSize: 12.5, marginTop: 14 }}>Mesma base de cálculo do relatório executivo e da visão geral. Indicadores de empregabilidade não são exibidos por falta de dados suficientes.</p>
     </div>}
   </Pagina>;
 }

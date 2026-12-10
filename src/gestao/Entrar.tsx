@@ -3,20 +3,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, BarChart3, Eye, EyeOff, GraduationCap, Lock, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, Eye, EyeOff, GraduationCap, Lock, Users } from 'lucide-react';
 import { api, ErroApi } from './api';
 import { Alerta } from './ui';
 
 function Arte() {
   return <section className="g-entrar-arte" aria-label="Qualifica Vix · Portal de Gestão Municipal">
-    <img src="/imagem/vitoria/terceira-ponte-1280.webp" srcSet="/imagem/vitoria/terceira-ponte-640.webp 640w, /imagem/vitoria/terceira-ponte-1280.webp 1280w, /imagem/vitoria/terceira-ponte-1920.webp 1920w" sizes="55vw" alt="" />
-    <div className="g-entrar-marca"><img className="qv" src="/imagem/logo.webp" alt="Qualifica Vix" /><span className="sep" aria-hidden /><img className="pmv" src="/imagem/prefeitura-preto-transparente.webp" alt="Prefeitura de Vitória" /></div>
+    {/* Foto em domínio público (Vitor Jubini/MTur, Wikimedia Commons); origem e licença em src/lib/photoCredits.json. */}
+    <img src="/imagem/vitoria/skyline-noite-1280.webp" srcSet="/imagem/vitoria/skyline-noite-640.webp 640w, /imagem/vitoria/skyline-noite-1280.webp 1280w, /imagem/vitoria/skyline-noite-1920.webp 1920w" sizes="55vw" alt="" />
+    <div className="g-entrar-marca">
+      <img className="qv" src="/imagem/marca/qualifica-vix-negativo-320.webp" srcSet="/imagem/marca/qualifica-vix-negativo-320.webp 1x, /imagem/marca/qualifica-vix-negativo-640.webp 2x" width={106} height={46} alt="Qualifica Vix" />
+      <span className="sep" aria-hidden />
+      <img className="pmv" src="/imagem/marca/prefeitura-vitoria-negativo-320.webp" srcSet="/imagem/marca/prefeitura-vitoria-negativo-320.webp 1x, /imagem/marca/prefeitura-vitoria-negativo-640.webp 2x" width={100} height={40} alt="Prefeitura de Vitória" />
+    </div>
     <div>
       <h1>Gestão inteligente da <em>qualificação profissional</em> de Vitória.</h1>
       <p>Um ambiente integrado para acompanhar oportunidades, gerenciar turmas, administrar inscrições e transformar dados em decisões.</p>
       <div className="g-entrar-pilares"><span><GraduationCap aria-hidden />Turmas e frequência</span><span><Users aria-hidden />Inscrições do chatbot</span><span><BarChart3 aria-hidden />Relatórios e indicadores</span></div>
     </div>
-    <div className="g-entrar-rodape"><span>Qualifica Vix — Portal de Gestão Municipal</span><span>Fotografia: Terceira Ponte, Vitória (ES) · créditos em /creditos</span></div>
+    <div className="g-entrar-rodape">Terceira Ponte — Vitória, ES</div>
   </section>;
 }
 
@@ -26,7 +31,7 @@ function CampoSenha({ id, rotulo, valor, aoMudar, autoComplete, invalido, descri
   return <div className="g-campo">
     <label htmlFor={id} className="g-rotulo">{rotulo}</label>
     <div className="g-senha">
-      <input id={id} className="g-input" type={ver ? 'text' : 'password'} value={valor} onChange={e => aoMudar(e.target.value)} autoComplete={autoComplete} required aria-invalid={invalido || undefined} aria-describedby={descricao}
+      <input id={id} name={id} className="g-input" type={ver ? 'text' : 'password'} value={valor} onChange={e => aoMudar(e.target.value)} autoComplete={autoComplete} required aria-invalid={invalido || undefined} aria-describedby={descricao}
         onKeyUp={e => setCaps(e.getModifierState('CapsLock'))} maxLength={128} />
       <button type="button" onClick={() => setVer(v => !v)} aria-label={ver ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={ver}>{ver ? <EyeOff /> : <Eye />}</button>
     </div>
@@ -34,28 +39,17 @@ function CampoSenha({ id, rotulo, valor, aoMudar, autoComplete, invalido, descri
   </div>;
 }
 
-function Moldura({ children, demo }: { children: ReactNode; demo: boolean }) {
+function Moldura({ children }: { children: ReactNode }) {
   return <div className="g-entrar">
     <Arte />
-    <section className="g-entrar-form"><div className="g-entrar-caixa">
-      <span className="restrito"><ShieldCheck aria-hidden /> Acesso restrito aos profissionais autorizados</span>
+    <main className="g-entrar-form"><div className="g-entrar-caixa">
       {children}
-      <div className="g-entrar-aviso">
-        {demo && <p style={{ margin: '0 0 8px', color: 'var(--g-warn)', fontWeight: 600 }}>Ambiente de demonstração: todos os dados são fictícios.</p>}
-        O acesso é pessoal e registrado. Contas são criadas pela administração do programa; um e-mail Gmail ou institucional só entra depois de autorizado. <Link to="/" reloadDocument>Ir para o portal do cidadão</Link>.
-      </div>
-    </div></section>
+      <p className="g-entrar-aviso"><a href="/">Ir para o portal do cidadão</a></p>
+    </div></main>
   </div>;
 }
 
-function useAmbiente() {
-  const [demo, setDemo] = useState(false);
-  useEffect(() => { fetch('/api/configuracoes-public', { cache: 'no-store' }).then(r => r.json()).then(d => setDemo(d.demonstracao === true)).catch(() => {}); }, []);
-  return demo;
-}
-
 export function Entrar({ aoEntrar }: { aoEntrar: () => Promise<void> }) {
-  const demo = useAmbiente();
   const [email, setEmail] = useState(() => localStorage.getItem('qv-gestao.email') || '');
   const [senha, setSenha] = useState('');
   const [lembrar, setLembrar] = useState(() => Boolean(localStorage.getItem('qv-gestao.email')));
@@ -63,13 +57,17 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => Promise<void> }) {
   const [enviando, setEnviando] = useState(false);
   const senhaRef = useRef<HTMLDivElement>(null);
   useEffect(() => { document.title = 'Entrar · Portal de Gestão Qualifica Vix'; }, []);
-  async function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (enviando) return;
+    // O preenchimento automático do navegador pode não disparar onChange: os valores vêm do próprio formulário.
+    const dados = new FormData(e.currentTarget);
+    const emailEnviado = String(dados.get('email') || '').trim(), senhaEnviada = String(dados.get('senha') || '');
+    if (!emailEnviado || !senhaEnviada) { setErro('Informe seu e-mail e sua senha.'); return; }
     setErro(''); setEnviando(true);
     try {
-      await api('/api/gestao/sessao', { metodo: 'POST', corpo: { email, senha } });
-      if (lembrar) localStorage.setItem('qv-gestao.email', email.trim()); else localStorage.removeItem('qv-gestao.email');
+      await api('/api/gestao/sessao', { metodo: 'POST', corpo: { email: emailEnviado, senha: senhaEnviada } });
+      if (lembrar) localStorage.setItem('qv-gestao.email', emailEnviado); else localStorage.removeItem('qv-gestao.email');
       await aoEntrar();
     } catch (err) {
       setErro((err as ErroApi).message);
@@ -77,22 +75,21 @@ export function Entrar({ aoEntrar }: { aoEntrar: () => Promise<void> }) {
       senhaRef.current?.querySelector('input')?.focus();
     } finally { setEnviando(false); }
   }
-  return <Moldura demo={demo}>
+  return <Moldura>
     <h2>Entrar no Portal de Gestão</h2>
     <p>Use o e-mail e a senha cadastrados pela administração do Qualifica Vix.</p>
     <form onSubmit={enviar} noValidate>
       {erro && <Alerta tom="perigo">{erro}</Alerta>}
       <div className="g-campo"><label htmlFor="email" className="g-rotulo">E-mail</label>
-        <input id="email" className="g-input" type="email" inputMode="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required autoFocus={!email} aria-invalid={Boolean(erro) || undefined} placeholder="nome@vitoria.es.gov.br" /></div>
+        <input id="email" name="email" className="g-input" type="email" inputMode="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required autoFocus={!email} aria-invalid={Boolean(erro) || undefined} placeholder="nome@vitoria.es.gov.br" /></div>
       <div ref={senhaRef}><CampoSenha id="senha" rotulo="Senha" valor={senha} aoMudar={setSenha} autoComplete="current-password" invalido={Boolean(erro)} /></div>
       <div className="g-entrar-linha"><label className="g-check"><input type="checkbox" checked={lembrar} onChange={e => setLembrar(e.target.checked)} /> Lembrar meu e-mail</label><Link to="/recuperar-senha">Esqueci minha senha</Link></div>
-      <button className="g-btn primario" disabled={enviando || !email || !senha}>{enviando ? <><span className="g-spin" aria-hidden /> Verificando…</> : 'Entrar'}</button>
+      <button className="g-btn primario" disabled={enviando} aria-busy={enviando}>{enviando ? <><span className="g-spin" aria-hidden /> Verificando…</> : 'Entrar'}</button>
     </form>
   </Moldura>;
 }
 
 export function RecuperarSenha() {
-  const demo = useAmbiente();
   const [email, setEmail] = useState('');
   const [estado, setEstado] = useState<{ ok?: string; erro?: string; enviando?: boolean }>({});
   useEffect(() => { document.title = 'Recuperar senha · Portal de Gestão Qualifica Vix'; }, []);
@@ -102,10 +99,10 @@ export function RecuperarSenha() {
     try { const r = await api<{ mensagem: string }>('/api/gestao/senha/esqueci', { metodo: 'POST', corpo: { email } }); setEstado({ ok: r.mensagem }); }
     catch (err) { setEstado({ erro: (err as Error).message }); }
   }
-  return <Moldura demo={demo}>
+  return <Moldura>
     <h2>Recuperar acesso</h2>
     <p>Informe o e-mail da sua conta. Se ele estiver autorizado, você recebe um link para criar uma nova senha, válido por 30 minutos.</p>
-    {estado.ok ? <><Alerta tom="sucesso">{estado.ok}{demo && <> Na demonstração, o link aparece no terminal do servidor (caixa de saída simulada).</>}</Alerta><p><Link to="/entrar"><ArrowLeft size={14} style={{ verticalAlign: -2 }} /> Voltar para a entrada</Link></p></>
+    {estado.ok ? <><Alerta tom="sucesso">{estado.ok}</Alerta><p><Link to="/entrar"><ArrowLeft size={14} style={{ verticalAlign: -2 }} /> Voltar para a entrada</Link></p></>
       : <form onSubmit={enviar}>
         {estado.erro && <Alerta tom="perigo">{estado.erro}</Alerta>}
         <div className="g-campo"><label htmlFor="email" className="g-rotulo">E-mail</label><input id="email" className="g-input" type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} required autoFocus /></div>
@@ -147,12 +144,11 @@ function NovaSenha({ aoSalvar, comAtual, titulo, texto }: { aoSalvar: (atual: st
 }
 
 export function RedefinirSenha() {
-  const demo = useAmbiente();
   const token = useMemo(() => window.location.hash.replace(/^#/, ''), []);
   const [feito, setFeito] = useState(false);
   const navegar = useNavigate();
   useEffect(() => { document.title = 'Nova senha · Portal de Gestão Qualifica Vix'; if (token) history.replaceState(null, '', window.location.pathname); }, [token]);
-  return <Moldura demo={demo}>
+  return <Moldura>
     {!/^[a-f0-9]{64}$/.test(token) ? <><h2>Link inválido</h2><Alerta tom="aviso">Este link de redefinição está incompleto ou expirou.</Alerta><p><Link to="/recuperar-senha">Solicitar um novo link</Link></p></>
       : feito ? <><h2>Senha alterada</h2><Alerta tom="sucesso">Sua nova senha foi salva e as sessões anteriores foram encerradas.</Alerta><button className="g-btn primario" style={{ width: '100%', marginTop: 16 }} onClick={() => navegar('/entrar')}>Entrar com a nova senha</button></>
         : <NovaSenha titulo="Criar nova senha" texto="Escolha uma senha nova para a sua conta. O link só pode ser usado uma vez."
@@ -161,8 +157,7 @@ export function RedefinirSenha() {
 }
 
 export function TrocaObrigatoria({ aoConcluir }: { aoConcluir: () => Promise<void> }) {
-  const demo = useAmbiente();
-  return <Moldura demo={demo}>
+  return <Moldura>
     <NovaSenha comAtual titulo="Defina sua senha pessoal" texto="Você entrou com uma senha temporária. Para continuar, crie uma senha que só você conheça."
       aoSalvar={async (atual, nova) => { await api('/api/gestao/senha/alterar', { metodo: 'POST', corpo: { atual, nova } }); await aoConcluir(); }} />
   </Moldura>;

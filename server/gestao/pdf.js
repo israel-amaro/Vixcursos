@@ -311,7 +311,7 @@ async function renderRelatorio(entrada) {
         const larguraLogo = ctx.razaoMarca('prefeitura') * alturaLogo;
         let larguraTitulo = CW;
         if (larguraLogo && ctx.marca('prefeitura', MARGEM + CW - larguraLogo, yy, alturaLogo)) larguraTitulo = CW - larguraLogo - 24;
-        ctx.fonte('M', 7.5, COR.azul).texto('RELATÓRIO GERENCIAL', MARGEM, yy, { lineBreak: false, characterSpacing: 1.2 });
+        ctx.fonte('M', 7.5, COR.azul).texto(d.confidencial ? 'DOCUMENTO DE USO RESTRITO' : 'PREFEITURA DE VITÓRIA · QUALIFICA VIX', MARGEM, yy, { lineBreak: false, characterSpacing: 1.2 });
         yy += 15;
         ctx.fonte('B', d.paisagem ? 22 : 20, COR.navy);
         const ht = ctx.altura(d.titulo, larguraTitulo, { lineGap: 1 });
@@ -764,12 +764,12 @@ async function renderRelatorio(entrada) {
     // -------- rodapé e marca d'água em todas as páginas
     const { start, count } = doc.bufferedPageRange();
     const notas = [];
-    if (d.demonstrativo) notas.push({ texto: 'DADOS FICTÍCIOS — AMBIENTE DE DEMONSTRAÇÃO', cor: COR.ouroEscuro });
+    // Identificação discreta da base de apresentação no rodapé (sem marca d'água nem selo de destaque).
+    if (d.demonstrativo) notas.push({ texto: 'Base de apresentação, sem dados oficiais', cor: COR.mudo });
     if (d.confidencial) notas.push({ texto: 'Contém dados pessoais — uso restrito (LGPD)', cor: COR.navy });
     for (let i = start; i < start + count; i++) {
         doc.switchToPage(i);
         const pH = doc.page.height, pW = doc.page.width, cw = pW - 2 * MARGEM;
-        if (d.demonstrativo) ctx.marcaDagua('DADOS FICTÍCIOS — AMBIENTE DE DEMONSTRAÇÃO', { opacidade: 0.07, fracao: 0.72 });
         const ly = pH - 44;
         doc.moveTo(MARGEM, ly).lineTo(MARGEM + cw, ly).lineWidth(0.6).strokeColor(COR.linha).stroke();
         ctx.fonte('M', 7.5, COR.texto);

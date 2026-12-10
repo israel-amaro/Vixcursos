@@ -198,7 +198,7 @@ export default function Relatorios() {
   };
   const inteiros = new Set(['periodo', 'periodo_b']);
 
-  return <Pagina titulo="Relatórios" subtitulo="Documentos oficiais de acompanhamento do programa, com prévia antes de exportar. Os números saem do mesmo cálculo do painel.">
+  return <Pagina titulo="Relatórios">
     <style>{ESTILO}{`@media print { @page { size: A4 ${orientacao}; margin: 12mm; } }`}</style>
     {modelos.erro && <ErroCarga erro={modelos.erro} tentar={modelos.recarregar} />}
     {modelos.dados && !modelos.dados.length && <div className="g-card"><Vazio icone={<Lock aria-hidden />} titulo="Nenhum relatório disponível" texto="Seu perfil não tem permissão para gerar relatórios." /></div>}
@@ -233,7 +233,7 @@ export default function Relatorios() {
           <form className="g-card-corpo" onSubmit={e => { e.preventDefault(); if (!problema) gerar(modelo, filtros); }} style={{ display: 'grid', gap: 16 }}>
             {modelo.filtros.length ? <div className="g-form-grade">{modelo.filtros.map(id => <div key={id} className={inteiros.has(id) ? 'inteiro' : undefined}>{campo(id)}</div>)}</div>
               : <p style={{ margin: 0, color: 'var(--g-muted)' }}>Este relatório não tem filtros.</p>}
-            {modelo.pessoal && <Alerta tom="aviso">Contém nomes de participantes. Use apenas para a finalidade do programa; a visualização e a exportação ficam registradas na trilha de auditoria (LGPD).</Alerta>}
+            {modelo.pessoal && <Alerta tom="aviso">Contém nomes de participantes. Use apenas para a finalidade do programa (LGPD).</Alerta>}
             {problema && <small className="g-erro-campo" role="alert">{problema}</small>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <button type="submit" className="g-btn primario" disabled={Boolean(problema) || gerando}>{gerando ? <span className="g-spin" aria-hidden /> : <FileSearch aria-hidden />} {doc && !desatualizada ? 'Atualizar prévia' : 'Gerar prévia'}</button>
@@ -259,7 +259,6 @@ export default function Relatorios() {
           </div>
         </div>}
 
-        <div className="g-no-print"><Alerta tom="info">Os números vêm do mesmo cálculo do painel e são idênticos na prévia, no PDF, no Excel e no CSV. Toda exportação, e a visualização de relatórios com dados pessoais, fica registrada na trilha de auditoria.</Alerta></div>
 
         <section className="rel-doc-wrap" aria-label="Prévia do documento" aria-busy={gerando}>
           {desatualizada && !gerando && <div className="g-no-print" style={{ maxWidth: 980, margin: '0 auto 12px' }}><Alerta tom="aviso">Os filtros mudaram desde esta prévia. <button className="g-btn peq" style={{ marginLeft: 6 }} disabled={Boolean(problema)} onClick={() => modelo && gerar(modelo, filtros)}><RotateCcw aria-hidden /> Atualizar prévia</button></Alerta></div>}
@@ -303,7 +302,6 @@ function Previa({ documento: d }: { documento: Documento }) {
           {d.subtitulo && <p className="meta" style={{ maxWidth: '70ch' }}>{d.subtitulo}</p>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {d.demonstrativo && <span className="marca-demo">DEMONSTRATIVO</span>}
           {d.confidencial && <span className="marca-demo rel-lgpd">Contém dados pessoais — uso restrito (LGPD)</span>}
         </div>
       </div>
@@ -313,7 +311,6 @@ function Previa({ documento: d }: { documento: Documento }) {
         <div><dt>Emitido por</dt><dd>{d.emitido_por}</dd></div>
       </dl>
       <div className="filtros"><b>Filtros aplicados: </b>{d.filtros.length ? d.filtros.map((f, i) => <span key={f.rotulo}>{i > 0 && '; '}{f.rotulo}: {f.valor}</span>) : 'nenhum (todo o programa)'}</div>
-      {d.demonstrativo && <p className="meta">Dados fictícios do ambiente de demonstração, sem validade oficial.</p>}
     </header>
     {d.secoes.map((s, i) => <SecaoDoc key={i} secao={s} />)}
     <footer className="rel-rodape">

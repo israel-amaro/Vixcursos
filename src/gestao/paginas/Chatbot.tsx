@@ -52,7 +52,7 @@ export default function Chatbot() {
   }
 
   const cab = <Segmento rotulo="Período" opcoes={PERIODOS.map(p => ({ id: p.id, rotulo: p.rotulo }))} valor={periodo} aoMudar={v => filtros.definir({ periodo: v })} />;
-  const pagina = (conteudo: ReactNode) => <Pagina titulo="Chatbot" subtitulo="O assistente do portal é o único canal público de inscrição. Acompanhe onde as pessoas desistem, o que não foi entendido e mantenha a FAQ."
+  const pagina = (conteudo: ReactNode) => <Pagina titulo="Chatbot"
     migalhas={[{ rotulo: 'Chatbot' }]} acoes={cab}>{conteudo}</Pagina>;
 
   if (dados.erro && !dados.dados) return pagina(<ErroCarga erro={dados.erro} tentar={dados.recarregar} />);
@@ -158,7 +158,7 @@ function FaqDialogo({ estado, proximaOrdem, aoFechar, aoSalvar }: { estado: { ab
   }
 
   return <Dialogo aberto={estado.aberto} aoFechar={aoFechar} titulo={estado.item ? 'Editar pergunta' : 'Nova pergunta na FAQ'} largo
-    descricao={estado.chave ? 'Criada a partir de uma dúvida não entendida. Reescreva a pergunta como o cidadão a faria e responda com informações oficiais.' : 'Use linguagem simples. Não inclua datas ou vagas de turmas: o assistente consulta esses dados direto do servidor.'}
+    descricao={estado.chave ? 'Criada a partir de uma dúvida não entendida. Reescreva a pergunta como o cidadão a faria e responda com informações oficiais.' : 'Use linguagem simples. Não inclua datas nem vagas: o assistente já informa os dados atualizados de cada turma.'}
     rodape={<><button className="g-btn" type="button" onClick={aoFechar}>Cancelar</button><button className="g-btn primario" type="submit" form="form-faq" disabled={enviando || !valido}>{enviando ? <><span className="g-spin" aria-hidden /> Salvando…</> : 'Salvar'}</button></>}>
     <form id="form-faq" onSubmit={enviar} style={{ display: 'grid', gap: 14 }}>
       {erro && <Alerta tom="perigo">{erro}</Alerta>}

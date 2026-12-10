@@ -48,7 +48,7 @@ export default function CidadaoFicha() {
     sobretitulo={<><span className="g-avatar" aria-hidden style={{ width: 24, height: 24, fontSize: 10 }}>{fmt.iniciais(c.nome)}</span>Ficha do cidadão · cadastro #{c.id}</>}
     subtitulo={<span style={{ display: 'inline-flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <Selo tom={c.elegivel ? 'sucesso' : 'perigo'}>{c.elegivel ? c.vinculo_rotulo : 'Sem vínculo com Vitória'}</Selo>
-      {c.demonstrativo && <Selo tom="ouro">Dado fictício</Selo>}
+      
       <span>{[c.bairro, [c.municipio, c.uf].filter(Boolean).join('/')].filter(Boolean).join(' · ') || 'Endereço não informado'}</span>
     </span>}
     migalhas={[{ rotulo: 'Cidadãos', href: '/admin/cidadaos' }, { rotulo: c.nome }]}
@@ -137,7 +137,7 @@ export default function CidadaoFicha() {
         </section>
 
         <section className="g-card" aria-labelledby="hist">
-          <div className="g-card-cab"><div><h2 id="hist">Histórico administrativo</h2><p>Ações da equipe sobre o cadastro e as inscrições, registradas na trilha de auditoria.</p></div></div>
+          <div className="g-card-cab"><div><h2 id="hist">Histórico administrativo</h2></div></div>
           <div className="g-card-corpo">{historico.length ? <ol className="g-tempo">{historico.map((a, k) => <li key={a.id ?? k}>
             <time dateTime={a.em}>{fmt.quando(a.em)} · {a.ator?.nome || 'Sistema'}</time>
             <p>{a.resumo}</p>
@@ -203,7 +203,7 @@ function Corrigir({ aberto, cidadao: c, aoFechar, aoSalvar }: { aberto: boolean;
         <div className="inteiro"><Campo rotulo="Observações internas"><textarea className="g-textarea" value={form.observacoes} onChange={def('observacoes')} maxLength={1000} /></Campo></div>
       </div>
       {mudancas.vinculo !== undefined && <Alerta tom="aviso">Registrar o vínculo não confirma inscrições: o comprovante de residência ou de trabalho continua sendo conferido na validação de cada inscrição.</Alerta>}
-      <Campo rotulo="Motivo da correção (obrigatório)" ajuda="Fica registrado na trilha de auditoria com os valores anteriores.">
+      <Campo rotulo="Motivo da correção (obrigatório)" ajuda="Os valores anteriores ficam no histórico.">
         <textarea className="g-textarea" value={justificativa} onChange={e => setJustificativa(e.target.value)} maxLength={500} placeholder="Ex.: cidadão informou por telefone a grafia correta do nome." required />
       </Campo>
     </form>

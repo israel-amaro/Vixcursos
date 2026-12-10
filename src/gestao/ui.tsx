@@ -160,9 +160,9 @@ export function ProvedorConfirmacao({ children }: { children: ReactNode }) {
   return <ConfirmarCtx.Provider value={confirmar}>{children}
     <Dialogo aberto={Boolean(pedido)} aoFechar={() => fechar(false)} titulo={pedido?.titulo} descricao={pedido?.texto}
       rodape={<><button className="g-btn" onClick={() => fechar(false)}>Voltar</button><button className={`g-btn ${pedido?.perigo ? 'perigo-cheio' : 'primario'}`} disabled={Boolean(curto)} onClick={() => fechar(texto.trim() || 'ok')}>{pedido?.botao}</button></>}>
-      {pedido?.justificativa ? <Campo rotulo={pedido.justificativa.rotulo} ajuda={`Fica registrada na trilha de auditoria${pedido.justificativa.minimo ? ` (mínimo de ${pedido.justificativa.minimo} caracteres)` : ''}.`}>
+      {pedido?.justificativa ? <Campo rotulo={pedido.justificativa.rotulo} ajuda={pedido.justificativa.minimo ? `Mínimo de ${pedido.justificativa.minimo} caracteres.` : undefined}>
         <textarea className="g-textarea" autoFocus value={texto} onChange={e => setTexto(e.target.value)} placeholder={pedido.justificativa.placeholder} maxLength={1000} />
-      </Campo> : <p style={{ margin: 0, color: 'var(--g-muted)' }}>Esta ação fica registrada na trilha de auditoria.</p>}
+      </Campo> : <p style={{ margin: 0, color: 'var(--g-muted)' }}>Esta ação fica registrada no histórico.</p>}
     </Dialogo>
   </ConfirmarCtx.Provider>;
 }

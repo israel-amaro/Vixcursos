@@ -64,7 +64,7 @@ export default function TurmaAssistente() {
     ['Carga horária', `${corpo.carga_horaria || '—'} h${validacao ? ` · ${validacao.aulas} aulas (${validacao.horas_previstas} h previstas)` : ''}`], ['Vagas', String(f.vagas)],
     ['Inscrições pelo chatbot', `${fmt.data(String(f.data_abertura_inscricao))} a ${fmt.data(String(f.data_encerramento_inscricao))}`],
   ];
-  return <Pagina titulo={id ? 'Editar turma' : 'Nova turma'} subtitulo="Assistente guiado: o servidor confere datas, conflitos de horário do instrutor e da unidade, carga horária e capacidade antes de salvar."
+  return <Pagina titulo={id ? 'Editar turma' : 'Nova turma'}
     migalhas={[{ rotulo: 'Turmas', href: '/admin/turmas' }, { rotulo: id ? 'Editar' : 'Nova turma' }]}>
     <ol style={{ display: 'flex', gap: 8, listStyle: 'none', padding: 0, margin: '0 0 18px', flexWrap: 'wrap' }} aria-label="Etapas">{PASSOS.map((p, n) =>
       <li key={p}><button type="button" className="g-btn peq" disabled={n > passo && !podeAvancar} onClick={() => n <= passo + 1 && setPasso(n)} aria-current={n === passo ? 'step' : undefined}
@@ -81,7 +81,7 @@ export default function TurmaAssistente() {
         {passo === 1 && <div className="g-form-grade">
           <div className="inteiro"><Campo rotulo="Unidade ou local das aulas"><select className="g-select" value={String(f.local_id)} onChange={e => definir('local_id', e.target.value)} autoFocus><option value="">Selecione…</option>{opcoes.dados.locais.map(l => <option key={l.id} value={l.id}>{l.nome}</option>)}</select></Campo></div>
           <Campo rotulo="Modalidade"><select className="g-select" value={String(f.modalidade_id)} onChange={e => definir('modalidade_id', e.target.value)}>{opcoes.dados.modalidades.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></Campo>
-          <Campo rotulo="Instrutor(a)" ajuda="O servidor impede o mesmo instrutor em duas turmas no mesmo horário."><select className="g-select" value={String(f.instrutor_id ?? '')} onChange={e => definir('instrutor_id', e.target.value)}><option value="">A definir</option>{opcoes.dados.instrutores.filter(i => i.ativo).map(i => <option key={i.id} value={i.id}>{i.nome}{i.especialidades.length ? ` · ${i.especialidades.join(', ')}` : ''}</option>)}</select></Campo>
+          <Campo rotulo="Instrutor(a)"><select className="g-select" value={String(f.instrutor_id ?? '')} onChange={e => definir('instrutor_id', e.target.value)}><option value="">A definir</option>{opcoes.dados.instrutores.filter(i => i.ativo).map(i => <option key={i.id} value={i.id}>{i.nome}{i.especialidades.length ? ` · ${i.especialidades.join(', ')}` : ''}</option>)}</select></Campo>
           <Campo rotulo="Primeiro dia de aula"><input type="date" className="g-input" value={String(f.data_inicio)} onChange={e => definir('data_inicio', e.target.value)} /></Campo>
           <Campo rotulo="Último dia de aula"><input type="date" className="g-input" value={String(f.data_termino)} min={String(f.data_inicio)} onChange={e => definir('data_termino', e.target.value)} /></Campo>
           <div className="inteiro"><span className="g-rotulo">Dias da semana</span><div className="g-dias" style={{ marginTop: 6 }} role="group" aria-label="Dias da semana">{DIAS.map((d, n) => <label key={d}><input type="checkbox" checked={(f.dias_semana as number[]).includes(n)} onChange={e => definir('dias_semana', e.target.checked ? [...(f.dias_semana as number[]), n].sort() : (f.dias_semana as number[]).filter(x => x !== n))} /><span>{d}</span></label>)}</div></div>
@@ -94,7 +94,7 @@ export default function TurmaAssistente() {
           <div />
           <Campo rotulo="Abertura das inscrições"><input type="date" className="g-input" value={String(f.data_abertura_inscricao)} onChange={e => definir('data_abertura_inscricao', e.target.value)} /></Campo>
           <Campo rotulo="Último dia de inscrição" ajuda="Precisa ser até o último dia de aula."><input type="date" className="g-input" value={String(f.data_encerramento_inscricao)} onChange={e => definir('data_encerramento_inscricao', e.target.value)} /></Campo>
-          <div className="inteiro"><Alerta tom="info">As inscrições acontecem somente pelo chatbot do portal, para quem mora ou trabalha em Vitória (ES). O servidor confere vagas e período a cada inscrição, com o horário de Vitória.</Alerta></div>
+          <div className="inteiro"><Alerta tom="info">As inscrições acontecem somente pelo chatbot, para quem mora ou trabalha em Vitória (ES).</Alerta></div>
           <div className="inteiro"><Campo rotulo="Observações internas (opcional)"><textarea className="g-textarea" value={String(f.observacoes)} onChange={e => definir('observacoes', e.target.value)} maxLength={1000} placeholder="Ex.: sala 3, levar material de higiene, parceria com a unidade." /></Campo></div>
         </div>}
         {passo === 3 && <div style={{ display: 'grid', gap: 16 }}>

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Award, BarChart3, BookOpen, Bot, CalendarDays, ChevronRight, ClipboardCheck, FileText, Gauge, GraduationCap, History, Hourglass, KeyRound, LayoutDashboard, ListChecks, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck, Users, UserSquare2 } from 'lucide-react';
+import { Award, BarChart3, BookOpen, Bot, CalendarDays, ChevronRight, ClipboardCheck, FileText, Gauge, GraduationCap, History, Hourglass, KeyRound, LayoutDashboard, ListChecks, LogOut, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck, Users, UserSquare2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { api, fmt, rota } from './api';
 import { MigalhasCtx, useSessao } from './ui';
@@ -79,7 +79,10 @@ export default function Shell({ children }: { children: ReactNode }) {
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setMenuMovel(false); setMenuUsuario(false); }, [local.pathname]);
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaleta(true); } };
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPaleta(true); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); setRecolhida(r => { localStorage.setItem('qv-gestao.menu', r ? 'aberto' : 'recolhido'); return !r; }); }
+    };
     const fora = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenuUsuario(false); };
     window.addEventListener('keydown', tecla); document.addEventListener('mousedown', fora);
     return () => { window.removeEventListener('keydown', tecla); document.removeEventListener('mousedown', fora); };
@@ -96,7 +99,11 @@ export default function Shell({ children }: { children: ReactNode }) {
     <a className="g-skip" href="#g-principal">Pular para o conteúdo</a>
     <div className={`g-app${recolhida ? ' recolhida' : ''}${menuMovel ? ' menu-aberto' : ''}`}>
       <aside className="g-side" aria-label="Navegação da gestão">
-        <Link to="/" className="g-side-marca"><img src="/imagem/logo.webp" alt="" /><div><b>Qualifica Vix</b><small>Portal de Gestão Municipal</small></div></Link>
+        <Link to="/" className="g-side-marca" aria-label="Qualifica Vix · Portal de Gestão Municipal, ir para o início">
+          <img className="logo" src="/imagem/marca/qualifica-vix-negativo-320.webp" srcSet="/imagem/marca/qualifica-vix-negativo-320.webp 1x, /imagem/marca/qualifica-vix-negativo-640.webp 2x" width={112} height={49} alt="" />
+          <img className="simbolo" src="/imagem/marca/qualifica-vix-simbolo-64.png" srcSet="/imagem/marca/qualifica-vix-simbolo-64.png 1x, /imagem/marca/qualifica-vix-simbolo-128.png 2x" width={32} height={32} alt="" />
+          <small>Portal de Gestão</small>
+        </Link>
         <nav>{NAV.map(g => {
           const itens = g.itens.filter(i => (!i.perm || (Array.isArray(i.perm) ? i.perm.some(pode) : pode(i.perm))) && !(instrutor && i.semInstrutor));
           if (!itens.length) return null;
@@ -107,18 +114,17 @@ export default function Shell({ children }: { children: ReactNode }) {
             </NavLink>;
           })}</div>;
         })}</nav>
-        <div className="g-side-pe"><button className="g-recolher" onClick={alternar} aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}>{recolhida ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span>Recolher menu</span></button></div>
       </aside>
       {menuMovel && <div className="g-veu" onClick={() => setMenuMovel(false)} />}
       <div className="g-main">
         <header className="g-top">
-          <button className="g-btn fantasma icone g-top-menu" onClick={() => setMenuMovel(true)} aria-label="Abrir menu"><Menu /></button>
+          <button className="g-btn fantasma icone g-menu-btn" onClick={() => (window.matchMedia('(max-width: 980px)').matches ? setMenuMovel(true) : alternar())}
+            aria-label={recolhida ? 'Expandir menu lateral' : 'Recolher menu lateral'} aria-expanded={!recolhida} title={recolhida ? 'Expandir menu (Ctrl+B)' : 'Recolher menu (Ctrl+B)'}>{recolhida ? <PanelLeftOpen /> : <PanelLeftClose />}</button>
           <nav className="g-migalhas" aria-label="Você está em">
             <Link to="/">Gestão</Link>
             {migalhas.map((m, i) => <span key={m.rotulo + i} style={{ display: 'contents' }}><ChevronRight size={14} aria-hidden />{m.href && i < migalhas.length - 1 ? <Link to={rota(m.href)}>{m.rotulo}</Link> : <span aria-current={i === migalhas.length - 1 ? 'page' : undefined}>{m.rotulo}</span>}</span>)}
           </nav>
           <button className="g-busca-btn" onClick={() => setPaleta(true)} aria-label="Buscar (Ctrl+K)"><Search size={16} /><span>Buscar pessoas, turmas, protocolos…</span><kbd>Ctrl K</kbd></button>
-          {sessao.demonstracao && <span className="g-demo-selo" title="Todos os dados exibidos são fictícios">Demonstração · dados fictícios</span>}
           <div className="g-usuario" ref={menuRef}>
             <button onClick={() => setMenuUsuario(m => !m)} aria-expanded={menuUsuario} aria-haspopup="menu"><span className="g-avatar" aria-hidden>{fmt.iniciais(sessao.usuario.nome)}</span><span className="g-usuario-nome"><b>{sessao.usuario.nome}</b><small>{sessao.usuario.perfil_nome}</small></span></button>
             {menuUsuario && <div className="g-menu" role="menu">

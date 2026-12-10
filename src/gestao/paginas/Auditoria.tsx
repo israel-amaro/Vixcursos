@@ -52,7 +52,7 @@ export default function Auditoria() {
   const rotuloChip = (k: string) => k === 'q' ? `Busca: “${q}”` : k === 'acao' ? `Área: ${rotuloAcao(acao) || acao}` : k === 'ator' ? `Pessoa: ${r?.atores.find(a => String(a.id) === ator)?.nome || ator}` : k === 'de' ? `De ${fmt.data(de)}` : k === 'ate' ? `Até ${fmt.data(ate)}` : k;
   const limpar = () => filtros.definir({ q: '', acao: '', ator: '', de: '', ate: '' });
 
-  return <Pagina titulo="Auditoria" subtitulo="Registro de tudo o que a equipe fez no portal: quem, quando, o quê e o que mudou." migalhas={[{ rotulo: 'Auditoria' }]}>
+  return <Pagina titulo="Auditoria" migalhas={[{ rotulo: 'Auditoria' }]}>
     <div style={{ marginBottom: 16 }}><Alerta tom="info" titulo="Trilha somente de acréscimo">Os registros não podem ser editados nem apagados, nem pelo superadministrador. Senhas, tokens e documentos nunca são gravados; campos sensíveis aparecem como [protegido] e a origem é um identificador anônimo do IP.</Alerta></div>
     <div className="g-filtros">
       <div className="g-busca"><Search aria-hidden /><input className="g-input" type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar no resumo, pessoa ou ação" aria-label="Buscar na auditoria" /></div>

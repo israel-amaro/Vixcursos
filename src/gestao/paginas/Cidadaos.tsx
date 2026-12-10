@@ -18,7 +18,7 @@ export default function Cidadaos() {
   const filtros = useFiltros('cidadaos', PADRAO);
   const aba = filtros.valores.aba === 'duplicados' ? 'duplicados' : 'lista';
   const duplicados = useCarregar(sinal => api<{ grupos: Grupo[] }>('/api/gestao/cidadaos/duplicados', { sinal }), []);
-  return <Pagina titulo="Cidadãos" subtitulo="Pessoas cadastradas pelo chatbot e a trajetória de cada uma no programa. O Qualifica Vix atende quem mora ou trabalha em Vitória (ES)."
+  return <Pagina titulo="Cidadãos"
     migalhas={[{ rotulo: 'Cidadãos' }]}>
     <Abas abas={[{ id: 'lista', rotulo: 'Cadastros' }, { id: 'duplicados', rotulo: 'Possíveis duplicados', contagem: duplicados.dados?.grupos.length }]} ativa={aba} aoMudar={id => filtros.definir({ aba: id })} />
     {aba === 'lista' ? <Lista filtros={filtros} /> : <Duplicados dados={duplicados} />}

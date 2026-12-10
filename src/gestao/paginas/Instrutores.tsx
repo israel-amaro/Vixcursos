@@ -23,7 +23,7 @@ export default function Instrutores() {
   const { pode } = useSessao();
   const [dialogo, setDialogo] = useState<{ aberto: boolean; item?: Instrutor }>({ aberto: false });
   const instrutores = useCarregar(sinal => api<Instrutor[]>('/api/gestao/instrutores', { sinal }), []);
-  return <Pagina titulo="Instrutores e unidades" subtitulo="Quem ministra as turmas, com a carga e a agenda de cada um, e a ocupação das unidades onde as aulas acontecem."
+  return <Pagina titulo="Instrutores e unidades"
     migalhas={[{ rotulo: 'Instrutores e unidades' }]}
     acoes={aba === 'instrutores' && pode('instrutores.editar') && <button className="g-btn primario" onClick={() => setDialogo({ aberto: true })}><UserPlus aria-hidden /> Novo instrutor</button>}>
     <Abas abas={[{ id: 'instrutores', rotulo: 'Instrutores', contagem: instrutores.dados?.filter(i => i.ativo).length }, { id: 'unidades', rotulo: 'Unidades' }]} ativa={aba} aoMudar={id => filtros.definir({ aba: id })} />

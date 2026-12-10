@@ -37,7 +37,7 @@ export default function Equipe() {
   if (!pode('usuarios.gerir')) return <Pagina titulo="Equipe e permissões" migalhas={[{ rotulo: 'Equipe e permissões' }]}>
     <div className="g-card"><Vazio icone={<ShieldCheck aria-hidden />} titulo="Acesso restrito" texto="Somente o superadministrador gerencia usuários e perfis. Procure a administração do programa se precisar de acesso." /></div></Pagina>;
 
-  return <Pagina titulo="Equipe e permissões" subtitulo="Somente e-mails cadastrados aqui entram no portal. Cada pessoa recebe um perfil com permissões definidas no servidor; toda mudança é auditada."
+  return <Pagina titulo="Equipe e permissões" subtitulo="Somente e-mails cadastrados aqui têm acesso ao portal."
     migalhas={[{ rotulo: 'Equipe e permissões' }]}
     acoes={aba === 'usuarios' && <button className="g-btn primario" onClick={() => setNovo(true)} disabled={!dados.dados}><UserPlus aria-hidden /> Novo usuário</button>}>
     <Abas abas={abas.map(a => ({ ...a, contagem: a.id === 'usuarios' ? dados.dados?.usuarios.filter(u => u.ativo).length : undefined }))} ativa={aba} aoMudar={id => filtros.definir({ aba: id, q: '', perfil: '', situacao: '', resultado: '' })} />
@@ -242,7 +242,7 @@ function Perfis({ dados }: { dados: Dados }) {
   const permissoes = Object.entries(dados.permissoes);
   const ativos = (id: string) => dados.usuarios.filter(u => u.perfil === id && u.ativo).length;
   return <>
-    <div style={{ marginBottom: 16 }}><Alerta tom="info">Os perfis são definidos no servidor, que confere a permissão em cada operação. Mudanças nesta matriz exigem uma nova versão do sistema, com revisão.</Alerta></div>
+    
     <div className="g-tabela-moldura">
       <div className="g-tabela-rolagem"><table className="g-tabela" aria-label="Perfis de acesso">
         <thead><tr><th>Perfil</th><th>Para quem</th><th className="n">Permissões</th><th className="n">Usuários ativos</th></tr></thead>

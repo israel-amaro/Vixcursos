@@ -82,7 +82,7 @@ export default function Frequencia() {
   const pendentes = (dados?.turmas.filter(t => t.aulas_sem_registro.length) || []).sort((a, b) => b.aulas_sem_registro.length - a.aulas_sem_registro.length);
   const totalPendentes = pendentes.reduce((s, t) => s + t.aulas_sem_registro.length, 0);
 
-  return <Pagina titulo="Frequência" subtitulo="Registre a chamada no dia da aula e acompanhe quem precisa de atenção. Toda marcação fica registrada na trilha de auditoria."
+  return <Pagina titulo="Frequência"
     acoes={<button className="g-btn" onClick={recarregar} disabled={carregando}><RotateCcw aria-hidden /> Atualizar</button>}>
     {erro && <ErroCarga erro={erro} tentar={recarregar} />}
     {!dados && carregando && <EsqueletoPagina linhas={5} />}

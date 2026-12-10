@@ -104,7 +104,7 @@ export default function Calendario() {
     {compacto ? e.titulo : <><b style={{ fontWeight: 600 }}>{e.titulo}</b><span style={{ display: 'block', whiteSpace: 'normal', opacity: .85 }}>{e.detalhe}</span></>}
   </Link>;
 
-  return <Pagina titulo="Calendário" subtitulo="Aulas, janelas de inscrição pelo chatbot e marcos das turmas. As datas de aula seguem os dias da semana e a carga horária de cada turma."
+  return <Pagina titulo="Calendário"
     acoes={<Segmento rotulo="Visualização" valor={vista} aoMudar={v => definir({ vista: v })} opcoes={[{ id: 'mes', rotulo: 'Mês' }, { id: 'agenda', rotulo: 'Agenda' }]} />}>
     {erro && <ErroCarga erro={erro} tentar={() => { turmas.recarregar(); opcoes.recarregar(); }} />}
     <div className="g-filtros">

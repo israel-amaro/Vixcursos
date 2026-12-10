@@ -41,7 +41,7 @@ export default function Cursos() {
       aviso.ok({ duplicar: 'Cópia criada como rascunho.', arquivar: 'Curso arquivado.', reativar: 'Curso reativado.' }[tipo]); recarregar();
     } catch (e) { aviso.erro(e); }
   };
-  return <Pagina titulo="Cursos" subtitulo="Catálogo de ofertas educacionais. Cada curso pode ter várias turmas com datas, unidades e instrutores diferentes."
+  return <Pagina titulo="Cursos"
     acoes={pode('cursos.editar') && <button className="g-btn primario" onClick={() => abrir()}><Plus /> Novo curso</button>}>
     <div className="g-filtros">
       <div className="g-busca"><Search aria-hidden /><input className="g-input" placeholder="Buscar curso ou área" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar cursos" /></div>

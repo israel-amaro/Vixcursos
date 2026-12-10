@@ -64,7 +64,7 @@ export function DecisaoInscricao({ id, aoMudar, compacto }: { id: number; aoMuda
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 8 }}><legend className="g-rotulo" style={{ marginBottom: 6 }}>Comprovante conferido</legend>
             <label className="g-check"><input type="radio" name="comp" checked={comprovacao === 'residencia'} onChange={() => setComprovacao('residencia')} disabled={i.vinculo === 'trabalhador'} /> Comprovante de residência em Vitória</label>
             <label className="g-check"><input type="radio" name="comp" checked={comprovacao === 'trabalho'} onChange={() => setComprovacao('trabalho')} disabled={i.vinculo === 'morador'} /> Comprovante de trabalho em Vitória</label></fieldset></>}
-        <Campo rotulo={acao?.exige_justificativa ? 'Justificativa (obrigatória)' : 'Observação (opcional)'} ajuda="Registrada no histórico da inscrição e na trilha de auditoria."><textarea className="g-textarea" value={just} onChange={e => setJust(e.target.value)} maxLength={1000} autoFocus /></Campo>
+        <Campo rotulo={acao?.exige_justificativa ? 'Justificativa (obrigatória)' : 'Observação (opcional)'} ajuda="Fica no histórico da inscrição."><textarea className="g-textarea" value={just} onChange={e => setJust(e.target.value)} maxLength={1000} autoFocus /></Campo>
       </div>
     </Dialogo>
   </div>;
@@ -125,7 +125,7 @@ export default function Inscricoes() {
   const chips: [string, string][] = ativos.filter(k => k !== 'situacao').map(k => [k, k === 'turma' ? opcoes.dados?.turmas.find(t => String(t.id) === valores.turma)?.codigo || valores.turma : k === 'curso' ? opcoes.dados?.cursos.find(c => String(c.id) === valores.curso)?.nome || valores.curso : k === 'atrasadas' ? 'Fora do prazo de validação' : k === 'vinculo' ? (valores.vinculo === 'morador' ? 'Mora em Vitória' : 'Trabalha em Vitória') : k === 'de' ? `Desde ${fmt.data(valores.de)}` : k === 'ate' ? `Até ${fmt.data(valores.ate)}` : k === 'q' ? `“${valores.q}”` : valores[k as keyof typeof valores]]);
   const exportar = (f: 'csv' | 'xlsx') => baixar(`/api/gestao/inscricoes.${f}${qs(filtros)}`).then(() => aviso.ok('Exportação gerada e registrada na auditoria.')).catch(aviso.erro);
 
-  return <Pagina titulo="Inscrições" subtitulo="Todas as inscrições recebidas pelo chatbot, o único canal de inscrição do cidadão. Valide o vínculo com Vitória, decida com justificativa e acompanhe a fila."
+  return <Pagina titulo="Inscrições"
     acoes={<><button className="g-btn" onClick={() => exportar('csv')}><Download /> CSV</button><button className="g-btn" onClick={() => exportar('xlsx')}><FileSpreadsheet /> Excel</button></>}>
     <div className="g-abas" role="tablist" aria-label="Situação">
       <button role="tab" aria-selected={!valores.situacao} onClick={() => definir({ situacao: '' })}>Todas<span className="g-nav-cont">{fmt.n(contagem.dados?.total)}</span></button>
