@@ -218,17 +218,17 @@ const initialCursos = [
 const defaultFaqs = [
     {
         pergunta: "Quem pode se inscrever?",
-        resposta: "Os cursos do Qualifica Vix são destinados exclusivamente a moradores de Vitória - ES que atendam aos pré-requisitos de idade e escolaridade do curso pretendido.",
+        resposta: "Os cursos do Qualifica Vix são destinados a quem mora ou trabalha em Vitória (ES). Confira os requisitos específicos de cada oferta.",
         ordem: 0
     },
     {
         pergunta: "Como funciona a confirmação de matrícula?",
-        resposta: "Após a pré-inscrição online, o aluno titular recebe uma notificação por e-mail/SMS com prazo de 24h ou 48h para confirmar sua matrícula. Caso não confirme, a vaga é liberada para o próximo suplente.",
+        resposta: "A inscrição gera um protocolo. A confirmação da matrícula depende da validação da instituição.",
         ordem: 1
     },
     {
         pergunta: "O que acontece se eu for suplente?",
-        resposta: "Caso as vagas imediatas estejam preenchidas, você entrará na fila de suplência automática. Se um candidato titular desistir ou não confirmar a matrícula no prazo, o próximo suplente da fila é convocado por e-mail/SMS.",
+        resposta: "A equipe pode consultar inscrições que já estão em suplência. Uma oferta esgotada fica fechada para novas inscrições.",
         ordem: 2
     },
     {
@@ -238,7 +238,7 @@ const defaultFaqs = [
     },
     {
         pergunta: "Os cursos são realmente gratuitos?",
-        resposta: "Sim, todos os cursos oferecidos pelo portal Qualifica Vix são 100% gratuitos e contam com fornecimento de vale-transporte.",
+        resposta: "Consulte as condições da oferta. Informações sobre custos e benefícios dependem de confirmação institucional.",
         ordem: 4
     },
     {
@@ -256,7 +256,7 @@ function normalizeSql(sql) {
     return String(sql || "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-const { calendarDate, courseState } = require('./course-state');
+const { calendarDate, courseState, occupiedSeats, TIME_ZONE } = require('./course-state');
 
 function toDateBr(value) {
     const normalized = calendarDate(value);
@@ -269,7 +269,7 @@ function toDateTimeBr(value) {
     if (!value) return null;
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleString("pt-BR");
+    return date.toLocaleString("pt-BR", { timeZone: TIME_ZONE });
 }
 
 function toTime(value) {
@@ -296,10 +296,10 @@ function createLocalDb(initialState, options = {}) {
     const cursoNome = (id) => filtroCursos.find((item) => item.id === Number(id))?.curso || "Curso";
     const categoriaNome = (id) => filtroCategorias.find((item) => item.id === Number(id))?.categoria || "Geral";
     const modalidadeNome = (id) => filtroModalidades.find((item) => item.id === Number(id))?.modalidade || "Não informada";
-    const localNome = (id) => filtroLocais.find((item) => item.id === Number(id))?.local || "Vitória";
+    const localNome = (id) => filtroLocais.find((item) => item.id === Number(id))?.local || "Não informado";
 
-    const titularesCurso = (cursoId) => state.preInscricoes.filter((item) => Number(item.curso_id) === Number(cursoId) && item.status_inscricao === "titular" && !['cancelado', 'desistencia', 'nao_concluido', 'desistente', 'nao_compareceu', 'concluido', 'evadido', 'certificado_emitido'].includes(item.status)).length;
-    const publicCourse = (curso) => {
+    const titularesCurso = cursoId => occupiedSeats(state.preInscricoes, cursoId);
+    const publicCourse = (curso, now = Date.now()) => {
         const inscritos = titularesCurso(curso.id);
         const vagasDisponiveis = Math.max(0, Number(curso.vagas || 0) - inscritos);
         return {
@@ -311,7 +311,7 @@ function createLocalDb(initialState, options = {}) {
             vagas_disponiveis: vagasDisponiveis,
             vagas: vagasDisponiveis,
             status: curso.status || "ativo",
-            ...courseState({ ...curso, vagas_disponiveis: vagasDisponiveis }),
+            ...courseState({ ...curso, vagas_disponiveis: vagasDisponiveis }, now, options.demo === true),
             horario_inicio: toTime(curso.horario_inicio),
             horario_termino: toTime(curso.horario_termino),
             data_inicio: toDateBr(curso.data_inicio),
@@ -521,7 +521,7 @@ function createLocalDb(initialState, options = {}) {
 
         if (s.includes("from cursos c") && s.includes("left join pre_inscricoes pi")) {
             const id = s.includes("where c.id") ? Number(values[0]) : null;
-            let rows = state.cursos.map(publicCourse);
+            let rows = state.cursos.map(c => publicCourse(c));
             if (id) rows = rows.filter((curso) => Number(curso.id) === id);
             if (s.includes("where c.status = 'ativo'")) rows = rows.filter((curso) => curso.status === "ativo");
             return [clone(rows).sort((a, b) => b.id - a.id), []];
@@ -680,19 +680,38 @@ function createLocalDb(initialState, options = {}) {
         return [[], []];
     };
 
+    // Documentos separados (segurança, chatbot, limites) e trilha de auditoria em memória, com a mesma interface dos provedores persistentes.
+    const docs = options.docs || {};
+    const audit = options.auditLog || [];
+    const record = entries => { for (const entry of entries) audit.push({ ...clone(entry), id: audit.length + 1 }); };
     return {
         provider: 'local',
         readState: async () => clone(state),
         mutate: async (operation) => {
             const working = clone(state);
-            const result = operation(working);
+            const entries = [];
+            const result = operation(working, { audit: entry => entries.push(entry) });
             Object.assign(state, working);
+            record(entries);
             return result;
         },
+        doc: name => ({
+            read: async () => clone(docs[name] || {}),
+            mutate: async operation => {
+                const working = clone(docs[name] || {});
+                const entries = [];
+                const result = operation(working, { audit: entry => entries.push(entry) });
+                docs[name] = working;
+                record(entries);
+                return result;
+            },
+        }),
+        auditLog: { append: async entries => record(entries), list: async () => clone(audit).reverse() },
+        docs,
         query,
         getConnection: async () => ({ release: () => undefined }),
         state,
-        getPublicCourses: () => clone(state.cursos.map(publicCourse))
+        getPublicCourses: (now = Date.now()) => clone(state.cursos.map(curso => publicCourse(curso, now)))
     };
 }
 

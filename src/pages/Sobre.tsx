@@ -1,4 +1,4 @@
-import { imageSrcSet } from '../lib/images';
+import CityPhoto from '../components/CityPhoto';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import Depoimentos from '../components/Depoimentos';
@@ -15,7 +15,8 @@ export default function Sobre() {
       <Header />
 
       {/* Faixa Hero Institucional Editorial */}
-      <section className="border-b-4 border-[var(--vitoria-gold)] bg-[#00486c] px-4 py-14 text-white sm:px-6 sm:py-20">
+      <section className="vitoria-host border-b-4 border-[var(--vitoria-gold)] bg-[#00486c] px-4 py-14 text-white sm:px-6 sm:py-20">
+        <CityPhoto name="skyline-noite" tone="side" priority />
         <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="flex flex-col items-start text-left lg:col-span-7">
             <span className="mb-5 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-[13px] font-bold uppercase tracking-wide text-white">
@@ -189,10 +190,8 @@ export default function Sobre() {
             <article className="overflow-hidden border border-[var(--line)] bg-white transition-colors hover:border-[var(--ink)]">
               <div className="course-card-photo relative aspect-[16/10] overflow-hidden bg-[var(--canvas)]">
                 <img
-                  src="https://images.unsplash.com/photo-1606761568499-6d2451b23c66?auto=format&fit=crop&q=80&w=800"
-                  srcSet={imageSrcSet('https://images.unsplash.com/photo-1606761568499-6d2451b23c66?auto=format&fit=crop&q=80&w=800')}
-                  sizes="(max-width: 639px) 100vw, 50vw"
-                  alt="Carreta do QualificaVix"
+                  src="/imagem/carretaqualifica.webp"
+                  alt="Carreta de qualificação profissional estacionada, com a lateral aberta para as aulas"
                   className="h-full w-full object-cover"
                 />
                 <PhotoReveal />
@@ -215,10 +214,8 @@ export default function Sobre() {
             <article className="overflow-hidden border border-[var(--line)] bg-white transition-colors hover:border-[var(--ink)]">
               <div className="course-card-photo relative aspect-[16/10] overflow-hidden bg-[var(--canvas)]">
                 <img
-                  src="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=800"
-                  srcSet={imageSrcSet('https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&q=80&w=800')}
-                  sizes="(max-width: 639px) 100vw, 50vw"
-                  alt="Carreta Cozinha Capixaba"
+                  src="/imagem/caretaalimento.webp"
+                  alt="Unidade móvel de alimentos com a janela de atendimento aberta"
                   className="h-full w-full object-cover"
                 />
                 <PhotoReveal />

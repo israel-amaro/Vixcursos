@@ -2,12 +2,13 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const XLSX = require('xlsx');
-const { adminFixture, adminAuth, cookie, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
+const { relDay, adminFixture, cookie, equipar, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
 
 async function exercise(db, t) {
     disableNotifications();
     await db.mutate(s => Object.assign(s, adminFixture()));
-    const app = await require('../server/server')({ db, adminAuth });
+    await equipar(db);
+    const app = await require('../server/server')({ db });
     const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
     const base = `http://127.0.0.1:${server.address().port}`;
     const request = (path, method = 'GET', body, authenticated = true) => fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(authenticated ? { Cookie: cookie } : {}) }, ...(body && !['GET', 'HEAD'].includes(method) ? { body: JSON.stringify(body) } : {}) });
@@ -54,7 +55,7 @@ async function exercise(db, t) {
             await json('/cursos/5', 'PUT', body);
             assert.equal((await json('/cursos?id=5'))[0].situacao, 'encerrado');
             await json('/cursos/5', 'PUT', { ...body, publicacao_modo: 'agora' }, 400);
-            const renewed = { ...body, data_inicio: '2026-11-01', data_termino: '2026-12-01', publicacao_modo: 'agora' };
+            const renewed = { ...body, data_inicio: relDay(20), data_termino: relDay(60), publicacao_modo: 'agora' };
             await json('/cursos/5', 'PUT', renewed);
             assert.equal((await json('/api/cursos-public/5')).aceita_inscricoes, true);
             await json('/cursos/5', 'PUT', { ...renewed, publicacao_modo: 'arquivado', status: 'arquivado' });

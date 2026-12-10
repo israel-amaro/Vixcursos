@@ -60,7 +60,7 @@ export default function CursosSection({ courses, loading, error, requestedCatego
       if (age && ((Number(c.idade_min) && age < Number(c.idade_min)) || (Number(c.idade_max) && age > Number(c.idade_max)))) return false;
       if (filters.somenteVagas && (c.vagas_disponiveis <= 0 || c.status === 'esgotado' || c.aceita_inscricoes === false)) return false;
       return true;
-    }).sort((a, b) => Number(b.vagas_disponiveis > 0) - Number(a.vagas_disponiveis > 0) || b.id - a.id);
+    }).sort((a, b) => Number(b.aceita_inscricoes !== false && b.vagas_disponiveis > 0) - Number(a.aceita_inscricoes !== false && a.vagas_disponiveis > 0) || b.id - a.id);
   }, [courses, query, category, filters]);
 
   useEffect(() => setVisible(PAGE), [query, category, filters]);
@@ -77,6 +77,7 @@ export default function CursosSection({ courses, loading, error, requestedCatego
         <h2 id="cursos-title" className="text-[30px] font-extrabold leading-tight tracking-[-0.03em] text-[var(--ink)] sm:text-4xl">
           O que você quer aprender?
         </h2>
+        <p className="mt-2 text-[16px] text-[var(--ink-soft)]">Cursos exclusivos para quem mora ou trabalha em Vitória (ES).</p>
 
         <div className="mt-5 flex gap-2">
           <label className="relative min-w-0 flex-1">

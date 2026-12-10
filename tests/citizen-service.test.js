@@ -41,14 +41,21 @@ async function exercise(db) {
         assert.equal((await request('/inscricao', { ...fixture('52998224725'), municipio: 'Vitória', uf: 'BA', trabalha_vitoria: 'nao' })).status, 400);
         assert.equal((await db.readState()).usuarios.length, 0);
         const registrations = await Promise.all([request('/inscricao', fixture('52998224725')), request('/inscricao', { ...fixture('11144477735'), cep: '29010001', municipio: 'Vitória', mora_vitoria: 'sim', trabalha_vitoria: '' })]);
-        assert.ok(registrations.every(r => r.status === 200), JSON.stringify(registrations));
+        // Turma lotada fecha a inscrição: a disputa pela última vaga tem um único vencedor.
+        assert.deepEqual(registrations.map(r => r.status).sort(), [200, 409], JSON.stringify(registrations));
+        assert.match(registrations.find(r => r.status === 409).data.error, /esgotadas/);
+        // A pessoa que perdeu a disputa escolhe outra turma aberta e conclui normalmente.
+        const bodies = [fixture('52998224725'), { ...fixture('11144477735'), cep: '29010001', municipio: 'Vitória', mora_vitoria: 'sim', trabalha_vitoria: '' }];
+        const lost = registrations.findIndex(r => r.status === 409);
+        registrations[lost] = await request('/inscricao', { ...bodies[lost], curso_id: 3 });
+        assert.equal(registrations[lost].status, 200, JSON.stringify(registrations[lost]));
         const firstSession = registrations[0].data.sessionToken;
         assert.equal(typeof firstSession, 'string');
         assert.equal((await request('/api/cidadaos/me', null, firstSession, 'GET')).data.data.cpf, '52998224725');
-        assert.deepEqual(registrations.map(r => r.data.status_inscricao).sort(), ['suplente', 'titular']);
+        assert.deepEqual(registrations.map(r => r.data.status_inscricao), ['titular', 'titular']);
         const state = await db.readState();
         assert.equal(state.usuarios.length, 2); assert.equal(state.preInscricoes.length, 2);
-        assert.equal(state.preInscricoes.filter(i => i.status_inscricao === 'titular').length, 1);
+        assert.equal(state.preInscricoes.filter(i => i.curso_id === 1 && i.status_inscricao === 'titular').length, 1);
         assert.equal(state.preInscricoes[0].autoriza_uso_imagem, 'nao');
         assert.equal(state.preInscricoes[0].vaga_expira_em ?? null, null);
         assert.equal(state.preInscricoes[0].cpf_documento, undefined);

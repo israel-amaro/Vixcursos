@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
+import CityPhoto from './CityPhoto';
 import BrandLogo from './BrandLogo';
 
 const social = [
@@ -9,6 +11,18 @@ const social = [
 
 export default function Footer({ onOpenSurvey }: { onOpenSurvey?: () => void }) {
   return (
+    <>
+    <section className="city-band vitoria-host" aria-label="Qualifica Vix em Vitória">
+      <CityPhoto name="curva-da-jurema" tone="soft" />
+      <div className="city-band-content">
+        <p className="city-band-kicker">Qualifica Vix · Prefeitura de Vitória</p>
+        <p className="city-band-title">Feito para quem faz Vitória.</p>
+        <p className="city-band-text">Cursos gratuitos para quem mora ou trabalha na capital capixaba, perto de casa ou do trabalho.</p>
+        <Link to="/#cursos-section" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-bold text-[#181916] transition-transform hover:-translate-y-0.5">
+          Ver cursos abertos <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </section>
     <footer className="border-t border-[var(--line)] bg-white px-4 pb-28 pt-12 sm:px-6 sm:pb-12">
       <div className="mx-auto max-w-6xl">
         <div className="flex items-center gap-4">
@@ -43,7 +57,7 @@ export default function Footer({ onOpenSurvey }: { onOpenSurvey?: () => void }) 
         </nav>
 
         <div className="mt-8 flex flex-col gap-6 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[15px] text-[var(--ink-soft)]">© 2026 Qualifica Vix · Prefeitura Municipal de Vitória</p>
+          <p className="text-[15px] text-[var(--ink-soft)]">© 2026 Qualifica Vix · Prefeitura Municipal de Vitória · <Link to="/creditos" className="underline decoration-[var(--line)] underline-offset-4 hover:text-[var(--ink)]">Créditos das fotos</Link></p>
           <div className="flex gap-2">
             {social.map(s => (
               <a
@@ -61,5 +75,6 @@ export default function Footer({ onOpenSurvey }: { onOpenSurvey?: () => void }) 
         </div>
       </div>
     </footer>
+    </>
   );
 }

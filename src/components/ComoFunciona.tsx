@@ -1,16 +1,18 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import CityPhoto from './CityPhoto';
 
 const steps = [
-  { title: 'Escolha um curso', text: 'Todos são gratuitos e têm certificado.' },
-  { title: 'Faça a pré-inscrição', text: 'Leva poucos minutos. Tenha o CPF em mãos.' },
-  { title: 'Aguarde o contato', text: 'A equipe liga para confirmar a sua vaga.' },
+  { title: 'Escolha um curso', text: 'Veja datas, horários e local. Todos os cursos são gratuitos.' },
+  { title: 'Inscreva-se pelo assistente', text: 'Confirme que mora ou trabalha em Vitória e siga a conversa.' },
+  { title: 'Guarde o protocolo', text: 'A equipe entra em contato para confirmar a matrícula.' },
 ];
 
 export default function ComoFunciona() {
   const reduced = useReducedMotion();
 
   return (
-    <section id="como-funciona" aria-labelledby="como-title" className="px-4 py-16 sm:px-6 sm:py-24">
+    <section id="como-funciona" aria-labelledby="como-title" className="vitoria-host px-4 py-16 sm:px-6 sm:py-24">
+      <CityPhoto name="terceira-ponte" tone="deep" />
       <div className="mx-auto max-w-6xl">
         <h2 id="como-title" className="text-[var(--ink)]">
           Como funciona

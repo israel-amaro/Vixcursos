@@ -86,7 +86,7 @@ export default function Header() {
             tone="brand"
             className="!min-h-11 !px-5 !text-[15px]"
           >
-            Encontrar curso
+            Fazer inscrição
           </MotionPill>
         </div>
 
@@ -138,8 +138,8 @@ export default function Header() {
                   Sobre o programa
                 </Link>
               </motion.div>
-              <button onClick={() => goTo('cursos-section')} className="btn-primary mt-6 w-full">
-                Encontrar meu curso
+              <button onClick={() => { setIsOpen(false); goTo('cursos-section'); }} className="btn-primary mt-6 w-full">
+                Fazer inscrição
               </button>
             </div>
 

@@ -1,3 +1,5 @@
+import CityPhoto from '../components/CityPhoto';
+import { detailScenes } from '../lib/vitoriaPhotos';
 import { startLabel } from '../lib/images';
 import { courseImage } from '../lib/courseImages';
 import { useState, useEffect } from 'react';
@@ -142,18 +144,22 @@ export default function Detalhes() {
     <div className="flex min-h-screen flex-col justify-between bg-[var(--canvas)]">
       <Header />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-grow flex-col gap-8 px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-        <div className="flex items-center justify-start">
+      <div className="detail-scene vitoria-host">
+        <CityPhoto name={detailScenes[course.id % detailScenes.length]} tone="soft" priority />
+        <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
           <Link
             to="/"
-            className="editorial-link inline-flex items-center gap-2 py-2 text-sm font-bold uppercase tracking-wide text-[var(--ink-soft)] transition-colors hover:text-[var(--ink)]"
+            className="inline-flex items-center gap-2 rounded-full bg-black/25 px-4 py-2 text-sm font-bold uppercase tracking-wide text-white backdrop-blur-sm transition-colors hover:bg-black/40"
           >
             <ArrowLeft className="h-4 w-4" /> Voltar para Cursos
           </Link>
         </div>
+      </div>
+
+      <main className="relative z-[1] mx-auto flex w-full max-w-6xl flex-grow flex-col gap-8 px-4 pb-16 sm:px-6">
 
         {/* Hero Details Block */}
-        <section className="grid grid-cols-1 gap-8 border border-[var(--line)] bg-white p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
+        <section className="grid grid-cols-1 gap-8 border border-[var(--line)] bg-white p-5 shadow-[0_24px_60px_-30px_rgba(0,53,81,0.45)] sm:p-8 lg:grid-cols-12 lg:p-10">
           <div className="flex flex-col items-start justify-center text-left lg:col-span-7">
             <span className="mb-4 rounded-full border border-[var(--line)] bg-[var(--canvas)] px-3.5 py-1 text-[13px] font-bold uppercase tracking-wide text-[var(--brand)]">
               {course.categoria}
@@ -172,14 +178,15 @@ export default function Detalhes() {
               {statusDisplay.icon}
               {statusDisplay.label}
             </div>
+            <p className="mt-4 max-w-xl text-[15px] text-[var(--ink-soft)]"><strong className="text-[var(--ink)]">Quem pode participar:</strong> exclusivo para quem mora ou trabalha no município de Vitória (ES).</p>
 
             <div className="mt-8 flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
               <MotionPill
-                disabled={course.aceita_inscricoes === false}
+                disabled={course.aceita_inscricoes === false || isEsgotado}
                 onClick={() => navigate(`/pre-inscricao/${course.id}`)}
                 className={`px-8 ${isEsgotado ? '!bg-[var(--wait)]' : ''}`}
               >
-                {course.aceita_inscricoes === false ? course.situacao_label : isEsgotado ? 'Entrar na Fila de Espera' : 'Fazer Pré-inscrição'}
+                {course.aceita_inscricoes === false ? course.situacao_label : isEsgotado ? 'Vagas esgotadas' : 'Inscrever-se pelo assistente'}
               </MotionPill>
 
               <button

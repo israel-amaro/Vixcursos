@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const express = require('express');
 const mascots = require('../public/mascotes.json');
-const { courseState } = require('./course-state');
+const { courseState, localDay, calendarDate, occupiedSeats, inactive } = require('./course-state');
 
 const PROFILE_FIELDS = [
     'nome', 'email', 'telefone', 'telefone_alternativo', 'rg', 'data_nascimento', 'genero', 'raca_cor',
@@ -10,7 +10,6 @@ const PROFILE_FIELDS = [
     'responsavel_nome', 'responsavel_cpf', 'responsavel_parentesco', 'responsavel_telefone', 'responsavel_email',
     'responsavel_autorizacao', 'objetivo', 'mascote_preferido',
 ];
-const inactive = new Set(['cancelado', 'desistencia', 'nao_concluido', 'desistente', 'nao_compareceu', 'concluido', 'evadido', 'certificado_emitido']);
 const digest = text => crypto.createHash('sha256').update(String(text)).digest('hex');
 const normalizeCpf = value => String(value || '').replace(/\D/g, '');
 function validCpf(value) {
@@ -24,7 +23,8 @@ function validCpf(value) {
     }
     return true;
 }
-function error(status, message) { return Object.assign(new Error(message), { status }); }
+// Mensagens criadas aqui são escritas para o cidadão (inclusive as 503 com orientação); erros inesperados ficam genéricos.
+function error(status, message) { return Object.assign(new Error(message), { status, publica: true }); }
 function profileOf(body) {
     const result = {};
     for (const key of PROFILE_FIELDS) {
@@ -33,7 +33,7 @@ function profileOf(body) {
     if (result.mascote_preferido && result.mascote_preferido !== 'auto' && !mascots.some(m => m.id === result.mascote_preferido)) result.mascote_preferido = 'auto';
     return result;
 }
-function validateProfile(body) {
+function validateProfile(body, now = Date.now()) {
     for (const key of ['nome', 'email', 'telefone', 'rg', 'cep', 'municipio', 'data_nascimento']) {
         if (!String(body[key] || '').trim()) throw error(400, `Informe o campo obrigatório: ${key}.`);
     }
@@ -42,11 +42,12 @@ function validateProfile(body) {
     if (!/^\d{8}$/.test(String(body.cep).replace(/\D/g, ''))) throw error(400, 'CEP inválido.');
     const match = String(body.data_nascimento).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     if (!match) throw error(400, 'Data de nascimento inválida.');
-    const born = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
-    if (born.getDate() !== Number(match[1]) || born.getMonth() !== Number(match[2]) - 1 || born > new Date()) throw error(400, 'Data de nascimento inválida.');
-    const today = new Date();
-    const age = today.getFullYear() - born.getFullYear() - (today < new Date(today.getFullYear(), born.getMonth(), born.getDate()) ? 1 : 0);
+    const born = calendarDate(body.data_nascimento);
+    const today = localDay(now);
+    if (!born || born > today) throw error(400, 'Data de nascimento inválida.');
+    const age = Number(today.slice(0, 4)) - Number(born.slice(0, 4)) - Number(today.slice(5) < born.slice(5));
     if (age < 18 && (body.responsavel_autorizacao !== 'sim' || !validCpf(body.responsavel_cpf) || !body.responsavel_nome)) throw error(400, 'Informe os dados e a autorização do responsável legal.');
+    return age;
 }
 function sessionFor(state, req, cpf) {
     const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
@@ -67,22 +68,21 @@ function enroll(state, body, req, now = Date.now()) {
     const cpf = normalizeCpf(body.cpf);
     if (!validCpf(cpf)) throw error(400, 'CPF inválido.');
     if (body.aceitou_termos_ciencia !== true || body.aceitou_aviso_lgpd !== true) throw error(400, 'Confirme os termos de matrícula e o aviso de privacidade.');
-    validateProfile(body);
     validateEligibility(body);
+    const age = validateProfile(body, now);
     const course = state.cursos.find(c => c.id === Number(body.curso_id));
     if (!course) throw error(404, 'Curso não encontrado.');
-    if (course.data_publicacao && Date.parse(course.data_publicacao) > now) throw error(400, 'Este curso ainda não foi publicado.');
-    if (!['ativo', 'esgotado'].includes(course.status)) throw error(400, 'Este curso não está recebendo pré-inscrições.');
-    const current = courseState(course, now);
-    if (!current.aceita_inscricoes) throw error(400, `Este curso não está recebendo pré-inscrições: ${current.situacao_label.toLowerCase()}.`);
     if (state.preInscricoes.some(i => i.cpf === cpf && i.curso_id === course.id)) throw error(409, 'Você já possui pré-inscrição neste curso.');
+    const occupied = occupiedSeats(state.preInscricoes, course.id);
+    const current = courseState({ ...course, vagas_disponiveis: Math.max(0, Number(course.vagas) - occupied) }, now);
+    if (!current.aceita_inscricoes) throw error(current.situacao === 'esgotado' ? 409 : 400, `Este curso não está recebendo pré-inscrições: ${current.situacao_label.toLowerCase()}.`);
+    if ((course.idade_min && age < Number(course.idade_min)) || (course.idade_max && age > Number(course.idade_max))) throw error(400, 'Confira o requisito de idade desta oferta.');
     const existing = state.usuarios.find(u => u.cpf === cpf);
     if (existing) sessionFor(state, req, cpf);
     const active = state.preInscricoes.filter(i => i.cpf === cpf && !inactive.has(i.status));
     const config = state.configuracoes[0] || { limite_inscricoes_semestre: 4 };
     if (active.length >= config.limite_inscricoes_semestre) throw error(400, `Você atingiu o limite de ${config.limite_inscricoes_semestre} inscrições ativas.`);
-    const occupied = state.preInscricoes.filter(i => i.curso_id === course.id && i.status_inscricao === 'titular' && !inactive.has(i.status)).length;
-    const classification = occupied >= Number(course.vagas) || course.status === 'esgotado' || active.length >= 2 ? 'suplente' : 'titular';
+    const classification = active.length >= 2 ? 'suplente' : 'titular';
     const nextId = rows => rows.reduce((max, r) => Math.max(max, r.id), 0) + 1;
     const profile = { ...profileOf(body), cpf, atualizado_em: new Date(now).toISOString() };
     const user = existing || { id: nextId(state.usuarios), cpf, criado_em: new Date(now).toISOString() };
@@ -95,6 +95,9 @@ function enroll(state, body, req, now = Date.now()) {
         matricula_confirmada: 0, matricula_confirmada_em: null, criado_em: new Date(now).toISOString(),
         // Reservation deadlines begin when the institution contacts the citizen.
         convocado_em: null, vaga_expira_em: null,
+        // Vínculo explícito para a validação da equipe (mesma regra de validateEligibility).
+        vinculo: String(profile.municipio || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'vitoria' && String(profile.uf || '').trim().toUpperCase() === 'ES' ? 'morador' : 'trabalhador',
+        origem: 'chatbot',
         autoriza_lgpd: body.autoriza_lgpd === 'sim' ? 'sim' : 'nao',
         autoriza_uso_imagem: body.autoriza_uso_imagem === 'sim' ? 'sim' : 'nao',
         aceitou_termos_ciencia: true, aceitou_aviso_lgpd: true,
@@ -105,13 +108,14 @@ function enroll(state, body, req, now = Date.now()) {
     return { enrollment, course };
 }
 
-function createCitizenRouter(db, { sendCode, notifyEnrollment = async () => ({}) }) {
+function createCitizenRouter(db, options = {}) {
+    const { sendCode, notifyEnrollment = async () => ({}) } = options;
     const router = express.Router();
     const handler = fn => async (req, res) => {
         res.set('Cache-Control', 'no-store');
         try { await fn(req, res); } catch (err) {
-            if (!err.status) console.error('[cadastro]', err.message);
-            res.status(err.status || 503).json({ error: err.status ? err.message : 'Serviço de cadastro temporariamente indisponível. Tente novamente.' });
+            if (!err.status) console.error('[cadastro] Serviço indisponível.');
+            res.status(err.status || 503).json({ error: err.status && (err.status < 500 || err.publica) ? err.message : 'Serviço de cadastro temporariamente indisponível. Tente novamente.' });
         }
     };
     router.post('/api/cidadaos/localizar', handler(async (req, res) => {
@@ -201,6 +205,7 @@ function createCitizenRouter(db, { sendCode, notifyEnrollment = async () => ({})
             state.sessions[digest(token)] = { cpf: normalizeCpf(req.body.cpf), expiresAt };
             return saved;
         });
+        options.registrarEvento?.({ sessao: req.body?.sessao, etapa: 'concluido', curso_id: saved.course.id });
         let notifications;
         try { notifications = await notifyEnrollment(saved); } catch { notifications = { email: 'falhou' }; }
         res.json({ status: 'ok', protocolo: `QV-${saved.enrollment.id.toString().padStart(6, '0')}`, status_inscricao: saved.enrollment.status_inscricao, notificacoes: notifications, sessionToken: token, expiresAt });

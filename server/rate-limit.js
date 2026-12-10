@@ -11,6 +11,10 @@ const limits = {
     '/inscricao': { window: 10 * MINUTE, ip: 60, cpf: 5 },
     '/api/interessados': { window: 10 * MINUTE, ip: 30 },
     '/chat': { window: MINUTE, ip: 60 },
+    '/api/chat/eventos': { window: MINUTE, ip: 120 },
+    '/api/gestao/sessao': { window: 10 * MINUTE, ip: 30 },
+    '/api/gestao/senha/esqueci': { window: 10 * MINUTE, ip: 10 },
+    '/api/gestao/senha/redefinir': { window: 10 * MINUTE, ip: 20 },
 };
 const hash = text => crypto.createHash('sha256').update(text).digest('hex');
 
@@ -30,7 +34,9 @@ function createRateLimit(db) {
         const cpf = String(req.body?.cpf || '').replace(/\D/g, '');
         if (rule.cpf && cpf.length === 11) counters.push([hash(`cpf|${cpf}|${route}`), rule.cpf]);
         try {
-            const allowed = await db.mutate(state => {
+            // Contadores ficam num documento próprio para não disputar a transação de vagas.
+            const store = db.doc ? db.doc('limites') : db;
+            const allowed = await store.mutate(state => {
                 state.rateLimits ||= {};
                 for (const [k, v] of Object.entries(state.rateLimits)) if (v.expiresAt <= now) delete state.rateLimits[k];
                 const entries = counters.map(([key, max]) => [state.rateLimits[key] ||= { count: 0, expiresAt }, max]);
@@ -43,4 +49,4 @@ function createRateLimit(db) {
         } catch { res.status(503).json({ error: 'Serviço temporariamente indisponível. Tente novamente.' }); }
     };
 }
-module.exports = { createRateLimit, limits };
+module.exports = { createRateLimit, limits, clientIp };

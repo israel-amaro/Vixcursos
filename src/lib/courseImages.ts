@@ -14,23 +14,31 @@ const unsplash = (id: string): CourseImage => {
 };
 
 // Order matters: the first rule whose keywords appear in the course name or category wins.
+// Fotos reais do programa (Qualifica Vix) e fotos livres de turmas brasileiras (créditos em /creditos).
 const rules: [string[], () => CourseImage][] = [
   [['enfermag', 'saude', 'cuidador', 'socorro'], () => local('saude')],
-  [['barbe', 'cabele', 'beleza', 'estetica', 'manicure', 'unha', 'maquiag'], () => local('beleza')],
-  [['gastronom', 'cozinha', 'confeit', 'panific', 'bolo', 'alimenta', 'salgad'], () => local('gastronomia')],
+  [['manicure', 'unha', 'pedicure'], () => local('manicure')],
+  [['barbe', 'cabele', 'beleza', 'estetica', 'maquiag'], () => local('beleza')],
+  [['confeit', 'bolo'], () => local('confeitaria')],
+  [['panific', 'padaria', 'pao '], () => local('panificacao')],
+  [['gastronom', 'cozinha', 'alimenta', 'salgad'], () => local('gastronomia')],
+  [['painel', 'paineis', 'comando'], () => local('paineis-eletricos')],
   [['eletric', 'energia', 'solar', 'eletron'], () => local('eletrica')],
   [['moto', 'veicul', 'mecanic', 'automot'], () => local('veiculos')],
-  [['confec', 'costura', 'moda', 'artesan'], () => local('confeccao')],
-  [['administ', 'gestao', 'rh', 'recursos humanos', 'logistic', 'comerc', 'atendimento'], () => local('administracao')],
-  [['informat', 'tecnolog', 'program', 'excel', 'computa', 'digital'], () => unsplash('photo-1517077304055-6e89abbf09b0')],
+  [['confec', 'costura', 'moda', 'artesan'], () => local('costura')],
+  [['recep', 'atendimento'], () => local('recepcao')],
+  [['administ', 'gestao', 'rh', 'recursos humanos', 'logistic', 'comerc'], () => local('administrativo')],
+  [['program', 'desenvolv', 'codigo'], () => local('programacao')],
+  [['informat', 'tecnolog', 'excel', 'computa', 'digital'], () => local('informatica')],
   [['constru', 'pedreir', 'pintor', 'servico'], () => unsplash('photo-1504307651254-35680f356dfd')],
 ];
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function courseImage(categoria = '', nome = ''): CourseImage {
-  const text = normalize(`${nome} ${categoria}`);
-  const rule = rules.find(([keywords]) => keywords.some(k => text.includes(k)));
+  // O nome do curso decide primeiro; a categoria só desempata quando o nome não diz nada.
+  const match = (text: string) => rules.find(([keywords]) => keywords.some(k => text.includes(k)));
+  const rule = match(normalize(nome)) || match(normalize(categoria));
   return rule ? rule[1]() : local('gastronomia');
 }
 

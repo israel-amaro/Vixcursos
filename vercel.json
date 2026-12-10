@@ -4,14 +4,44 @@
   "framework": "vite",
   "redirects": [
     {
-      "source": "/admin",
-      "destination": "/admin/login.html",
-      "permanent": false
+      "source": "/admin/login.html",
+      "destination": "/admin/entrar",
+      "permanent": true
     },
     {
-      "source": "/admin/",
-      "destination": "/admin/login.html",
-      "permanent": false
+      "source": "/admin/menu.html",
+      "destination": "/admin/turmas",
+      "permanent": true
+    },
+    {
+      "source": "/admin/inscritos.html",
+      "destination": "/admin/inscricoes",
+      "permanent": true
+    },
+    {
+      "source": "/admin/interessados.html",
+      "destination": "/admin/lista-de-espera",
+      "permanent": true
+    },
+    {
+      "source": "/admin/cursos.html",
+      "destination": "/admin/turmas",
+      "permanent": true
+    },
+    {
+      "source": "/admin/relatorios.html",
+      "destination": "/admin/relatorios",
+      "permanent": true
+    },
+    {
+      "source": "/admin/faq.html",
+      "destination": "/admin/chatbot",
+      "permanent": true
+    },
+    {
+      "source": "/admin/indicadores.html",
+      "destination": "/admin",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -42,6 +72,18 @@
     {
       "source": "/certificado/:path*",
       "destination": "/api/index.js"
+    },
+    {
+      "source": "/validar/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/admin/index.html"
     },
     {
       "source": "/(.*)",

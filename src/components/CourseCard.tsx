@@ -56,7 +56,7 @@ export const startText = (value: string) => {
 };
 export function availability(c: PublicCourse) {
   if (c.aceita_inscricoes === false) return { label: c.situacao_label || 'Inscrições fechadas', tone: 'closed' as const, action: c.situacao_label || 'Inscrições fechadas' };
-  if (c.status === 'esgotado' || c.vagas_disponiveis <= 0) return { label: 'Lista de espera', tone: 'wait' as const, action: 'Entrar na lista de espera' };
+  if (c.status === 'esgotado' || c.vagas_disponiveis <= 0) return { label: 'Vagas esgotadas', tone: 'closed' as const, action: 'Vagas esgotadas' };
   if (c.vagas_disponiveis <= 5) return { label: c.vagas_disponiveis === 1 ? 'Última vaga' : `Últimas ${c.vagas_disponiveis} vagas`, tone: 'wait' as const, action: 'Quero me inscrever' };
   return { label: `${c.vagas_disponiveis} vagas abertas`, tone: 'open' as const, action: 'Quero me inscrever' };
 }
@@ -83,7 +83,7 @@ export default function CourseCard({ course, onDetails }: { course: PublicCourse
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-full w-full object-cover object-[50%_25%]"
+          className={`h-full w-full object-cover object-[50%_25%] transition-[filter] ${status.tone === 'closed' ? 'grayscale opacity-80' : ''}`}
         />
         <PhotoReveal />
         <span className={`absolute left-3 top-3 rounded-full px-3 py-1.5 text-[13px] font-bold tracking-tight ${toneClass[status.tone]}`}>
@@ -107,7 +107,7 @@ export default function CourseCard({ course, onDetails }: { course: PublicCourse
 
         <div className="mt-auto flex flex-col gap-1.5 pt-5">
           <MotionPill
-            disabled={course.aceita_inscricoes === false}
+            disabled={course.aceita_inscricoes === false || course.vagas_disponiveis <= 0}
             onClick={() => navigate(`/pre-inscricao/${course.id}`)}
             aria-label={`${status.action}: ${course.nome}`}
             className="w-full"

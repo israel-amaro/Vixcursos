@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createLocalDb, createLocalState } = require('../server/local-db');
+const { equipar, cookie } = require('./helpers/admin-fixture');
 
 async function exercise(db) {
     await db.mutate(state => {
@@ -15,11 +16,12 @@ async function exercise(db) {
         state.preInscricoes.push({ id: 3, cpf: '12345678909', nome: 'Somente inscrição antiga', curso_id: 4, criado_em: '2026-09-02T10:00:00Z', possui_necessidade_especial: 'nao' });
     });
     const before = await db.readState();
-    const app = await require('../server/server')({ db, adminAuth: { getAuth: () => ({ verifySessionCookie: async () => ({ uid: 'test-admin' }) }), allowedUids: ['test-admin'] } });
+    await equipar(db);
+    const app = await require('../server/server')({ db, });
     const server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const request = async (cpf, admin = true) => {
-        const res = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/aluno/completo/${encodeURIComponent(cpf)}`, { headers: admin ? { Cookie: 'qualifica_vix_admin_session=test-session' } : {} });
+        const res = await fetch(`http://127.0.0.1:${server.address().port}/api/admin/aluno/completo/${encodeURIComponent(cpf)}`, { headers: admin ? { Cookie: cookie } : {} });
         return { status: res.status, data: await res.json(), cache: res.headers.get('cache-control') };
     };
     try {

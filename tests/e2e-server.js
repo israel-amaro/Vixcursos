@@ -1,8 +1,8 @@
 const express = require('express');
-const { adminFixture, adminAuth, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
+const { adminFixture, equipar, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
 disableNotifications();
 const db = createLocalDb(adminFixture());
-require('../server/server')({ db, adminAuth, aiChat: { env: {} } }).then(app => {
+equipar(db).then(() => require('../server/server')({ db, aiChat: { env: {} } })).then(app => {
     // This server exists only in the test process; no test endpoints enter the product.
     const server = express();
     server.post('/__test/reset', async (_req, res) => { await db.mutate(s => Object.assign(s, adminFixture())); res.json({ ok: true }); });

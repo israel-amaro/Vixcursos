@@ -11,6 +11,9 @@
     }
   },
   "scripts": {
+    "demo:seed": "node --no-warnings scripts/demo.js seed",
+    "demo:start": "node --no-warnings scripts/demo.js start",
+    "demo:acesso": "node --no-warnings scripts/demo.js acesso",
     "start": "node server/server.js",
     "dev": "concurrently \"npm run server\" \"vite\"",
     "server": "node server/server.js",
@@ -33,6 +36,8 @@
     "lenis": "^1.3.23",
     "lucide-react": "^1.21.0",
     "nodemailer": "^7.0.11",
+    "pdfkit": "^0.17.2",
+    "qrcode": "^1.5.4",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.0",

@@ -524,7 +524,7 @@ export default function VitorugaChat() {
       if (res.ok) {
         const activeCourses = await res.json();
         const cats = mapaPerfis[winner] || [winner];
-        const match = activeCourses.filter((c: any) => 
+        const match = activeCourses.filter((c: any) => c.aceita_inscricoes === true && Number(c.vagas_disponiveis) > 0 &&
           cats.some((cat: string) => c.categoria.toLowerCase().includes(cat) || c.nome.toLowerCase().includes(cat))
         );
 
@@ -1066,7 +1066,7 @@ export default function VitorugaChat() {
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-white/95 backdrop-blur-md border border-slate-200 text-primary rounded-2xl py-2.5 px-4 shadow-2xl mb-3 ml-2 max-w-[200px] text-sm font-semibold relative text-left"
             >
-              <span>Precisa de ajuda para encontrar um curso? 🐢</span>
+              <span>Precisa de ajuda para encontrar um curso?</span>
               <button 
                 onClick={(e) => {
                   e.stopPropagation();

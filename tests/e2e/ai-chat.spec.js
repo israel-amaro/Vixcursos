@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
+
 test.beforeEach(async ({ page, request }) => {
     await request.post('/__test/reset');
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -76,7 +77,10 @@ test('Telefone alternativo: dúvida envia contexto; nao pula sem chamar chat', a
     await submit(page.getByRole('textbox', { name: 'CPF', exact: true }), '52998224725');
     await submit(page.getByRole('textbox', { name: 'CEP de residência' }), '29010000');
     for (const value of ['10', 'Pessoa de Teste', '1234567', 'teste@example.invalid', 'teste@example.invalid', '27999991234']) {
+        // Espera a resposta entrar na conversa antes de digitar a próxima (evita digitar na etapa anterior).
+        const antes = await page.locator('.registration-shell .self-end').count();
         await submit(answer, value);
+        await expect(page.locator('.registration-shell .self-end')).toHaveCount(antes + 1);
     }
     await expect(page.getByRole('button', { name: 'Pular', exact: true })).toBeVisible();
     await submit(answer, 'para que serve esse telefone?');
