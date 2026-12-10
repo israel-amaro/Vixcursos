@@ -94,3 +94,60 @@ O portal mantém o design de origin/main: `src/index.css`, com azul #00486C/#006
 ## Requisitos que dependem de confirmação municipal
 
 Lotação fecha ou abre lista de espera; aceitar inscrição após o início das aulas quando não há encerramento definido; comprovação de residência/trabalho (hoje autodeclaração); dados mínimos do fluxo real (CPF, RG, endereço); gratuidade, certificação e benefícios; prazo de retenção LGPD; identidade visual oficial e uso de marca.
+
+## Fase 2 — Portal de Gestão Municipal (10/12/2026)
+
+### Princípios
+
+- A área pública e o chatbot continuam como estão: o chatbot é o único canal de inscrição do cidadão e só aceita quem **mora ou trabalha em Vitória (ES)**.
+- Toda regra e todo número saem do servidor (`server/gestao/dominio.js` + `server/course-state.js`), no horário de Vitória. Painel, pendências, relatórios e exportações usam as mesmas funções.
+- Toda alteração administrativa grava autor, data, ação, diferenças (antes → depois) e justificativa na trilha de auditoria. Senhas, hashes, tokens e documentos nunca entram na trilha.
+
+### Autenticação e sessão (`server/gestao/auth.js`)
+
+- E-mail e senha cadastrados no banco (documento `seguranca`), não OAuth. Gmail e e-mails institucionais funcionam; só entra quem foi cadastrado por um superadministrador.
+- E-mail normalizado (minúsculas, sem espaços); no Gmail, pontos e `+sufixo` contam como o mesmo endereço para impedir duplicidade.
+- Senha: Argon2id (Node 24 `crypto.argon2`, 19 MiB, 2 passagens), mínimo de 10 caracteres, recusa senhas comuns e senhas que contêm o e-mail.
+- Sessão: cookie `qv_gestao` HttpOnly, SameSite=Strict, Secure em produção; o banco guarda só o SHA-256 do token. Validade de 8 h e expiração após 30 min sem uso. Sair revoga a sessão; trocar ou redefinir a senha encerra as demais.
+- Bloqueio de 15 min após 5 senhas incorretas; limite por IP no login, na recuperação e na redefinição. Mensagem de erro idêntica para e-mail inexistente e senha errada; conta desativada só é revelada depois da senha correta.
+- Recuperação: link com token aleatório de uso único válido por 30 min (na demo, impresso no terminal do servidor como "caixa de saída simulada"). Resposta idêntica para e-mails cadastrados ou não.
+- Troca obrigatória de senha para contas criadas com senha temporária. Estrutura de MFA preparada (`mfa.habilitado`), ativação dependente de homologação.
+- CSRF: toda alteração em `/api/gestao` exige o cabeçalho `X-QV-Gestao: 1` e, quando presente, `Origin` igual ao servidor.
+
+### Perfis (`server/gestao/perfis.js`)
+
+| Perfil | Pode |
+|---|---|
+| Superadministrador | Tudo, incluindo usuários, configurações, auditoria e rotas antigas |
+| Gestor municipal | Painel, indicadores, relatórios gerenciais, consulta de turmas, inscrições e cidadãos **sem** dados de contato |
+| Coordenador de cursos | Cursos, turmas, instrutores, calendário, inscrições, frequência, certificados, FAQ do chatbot, relatórios nominais |
+| Servidor operacional | Inscrições (validação, documentação, decisões), lista de espera, cidadãos com contato e correção cadastral |
+| Instrutor | Somente as próprias turmas: alunos, chamada, encerramento e lista de presença |
+| Auditor | Leitura de painel, relatórios gerenciais e trilha de auditoria, sem dados de contato |
+
+### Modelo de dados (migração aditiva v2, `server/gestao/migracao.js`)
+
+- `catalogo`: curso (oferta educacional) com área, carga horária, frequência mínima, ementa e situação (ativo, rascunho, arquivado).
+- `cursos` continua sendo a **turma** pública (ids e rotas públicas inalterados), agora com `catalogo_id`, `codigo` (`VIX-AAAA-NNN`), `instrutor_id`, `dias_semana`, `cancelamento`, `reagendamentos`, `encerramento` e o novo status `rascunho`.
+- `instrutores`, `chamadas` (uma por turma e data, com `P`/`F`/`J` por inscrição) e `certificados` (código `QV-XXXX-XXXX`, vias, revogação).
+- Documentos separados do estado principal: `seguranca` (equipe, sessões, redefinições, acessos), `chatbot` (telemetria anônima), `limites` (contadores de requisições) e a trilha `auditoria` (somente acréscimo). Na demo, a trilha é gravada na mesma transação SQLite da operação.
+
+### Situações da inscrição
+
+Aguardando validação → Aguardando documentação → **Confirmada** (exige comprovante de residência ou de trabalho compatível com o vínculo declarado) → Concluída ou Não concluída (no encerramento, pela frequência mínima) · Lista de espera (não ocupa vaga; promoção por ordem de chegada quando há vaga livre) · Indeferida, Cancelada e Evadida (exigem justificativa e liberam a vaga). "Iniciada" é medida no chatbot (atendimentos sem desfecho). Transições inválidas são recusadas no servidor.
+
+### Frequência, conclusão e certificado
+
+- As aulas são calculadas pelos dias da semana entre início e fim, limitadas pela carga horária. Chamada só em dia de aula já ocorrido; todos os confirmados precisam ser marcados; falta justificada exige motivo e não conta como presença.
+- Risco de evasão (transparente): abaixo da frequência mínima após 3 aulas, ou duas faltas seguidas sem justificativa.
+- Encerramento da turma (após o último dia): frequência ≥ mínimo → Concluída; senão Não concluída.
+- Certificado: só concluinte, só após o fim da turma, um válido por inscrição; código aleatório e QR para `/validar/CODIGO`; a validação pública mostra o nome abreviado. Revogação exige motivo e continua consultável. Na demo, o PDF leva marca d'água "documento demonstrativo — sem validade oficial"; nenhum certificado traz assinatura ou afirmação de validade oficial.
+
+### Chatbot
+
+- Telemetria anônima por etapa (`POST /api/chat/eventos`, identificador aleatório guardado como hash), desfechos (concluída, sem vínculo, fora do prazo, sem vaga, repetida, falha) e perguntas não entendidas com números e e-mails mascarados.
+- Alterações em turmas valem na mensagem seguinte do chatbot (sem cache; testado de ponta a ponta).
+
+### Relatórios (`server/gestao/relatorios.js`, `server/gestao/pdf.js`)
+
+17 modelos (executivo, anual de resultados, comparativo entre períodos, inscrições, ocupação, demanda reprimida, bairros, elegibilidade, desempenho dos cursos, conclusão e evasão, certificados, perfil, chatbot, relatório individual de turma, frequência, lista de presença, matriculados). Cada modelo gera um documento estruturado único do qual saem prévia, PDF A4 (cabeçalho e rodapé institucionais, "Página X de Y", filtros aplicados, marca de demonstração e aviso LGPD), Excel e CSV. Modelos nominais exigem `relatorios.pessoais`; toda exportação e toda visualização nominal entram na auditoria.

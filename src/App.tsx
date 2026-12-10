@@ -5,6 +5,7 @@ const Detalhes = lazy(() => import('./pages/Detalhes'));
 const PreInscricao = lazy(() => import('./pages/PreInscricao'));
 const Sobre = lazy(() => import('./pages/Sobre'));
 const Creditos = lazy(() => import('./pages/Creditos'));
+const ValidarCertificado = lazy(() => import('./pages/ValidarCertificado'));
 const VitorugaChat = lazy(() => import('./components/VitorugaChat'));
 import Lenis from 'lenis';
 
@@ -119,6 +120,8 @@ export default function App() {
           <Route path="/pre-inscricao/:id" element={<PreInscricao />} />
           <Route path="/sobre" element={<Sobre />} />
           <Route path="/creditos" element={<Creditos />} />
+          <Route path="/validar" element={<ValidarCertificado />} />
+          <Route path="/validar/:codigo" element={<ValidarCertificado />} />
           <Route path="/detalhes" element={<LegacyCourseRedirect type="detalhes" />} />
           <Route path="/detalhes.html" element={<LegacyCourseRedirect type="detalhes" />} />
           <Route path="/pages/detalhes.html" element={<LegacyCourseRedirect type="detalhes" />} />

@@ -485,7 +485,7 @@ function createGestaoRouter(db, staff, options = {}) {
         const e = escopo(req, ctx);
         const turmas = ctx.turmas.filter(t => (!e || e.has(t.id)) && ['em_andamento', 'concluida'].includes(t.fase) && (t.fase === 'em_andamento' || t.por_situacao.matriculado));
         res.json({ hoje: ctx.hoje, turmas: turmas.map(t => ({ id: t.id, nome: t.nome, codigo: t.codigo, fase: t.fase, local: t.local, horario: `${t.horario_inicio}–${t.horario_termino}`, dias: t.dias_rotulo,
-            aula_hoje: D.aulasDaTurma(ctx.state.cursos.find(x => x.id === t.id)).includes(ctx.hoje), aulas_sem_registro: t.aulas_sem_registro, aulas_realizadas: t.aulas_realizadas, aulas_total: t.aulas_total,
+            aula_hoje: D.aulasDaTurma(ctx.state.cursos.find(x => x.id === t.id)).includes(ctx.hoje), aula_hoje_registrada: (ctx.chamadasPorTurma.get(t.id) || []).some(c => c.data === ctx.hoje), frequencia_minima: t.frequencia_minima, aulas_sem_registro: t.aulas_sem_registro, aulas_realizadas: t.aulas_realizadas, aulas_total: t.aulas_total,
             frequencia_media: t.frequencia_media, alunos: t.por_situacao.matriculado || 0 })), risco: D.alunosEmRisco(ctx, e) });
     }));
     router.get('/api/gestao/turmas/:id/chamada/:data', can('frequencia.registrar'), wrap(async (req, res) => {
@@ -501,7 +501,7 @@ function createGestaoRouter(db, staff, options = {}) {
         const alunos = (ctx.inscricoesPorTurma.get(id) || []).filter(i => ['matriculado', 'concluido', 'nao_concluido', 'desistente'].includes(D.situacao(i)))
             .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
             .map(i => ({ inscricao_id: i.id, nome: i.nome, situacao: D.situacao(i), marca: chamada?.registros?.[i.id] || null, justificativa: chamada?.justificativas?.[i.id] || '', frequencia: D.frequenciaDaInscricao(i, chamadas).percentual }));
-        res.json({ turma: { id, nome: raw.nome, codigo: raw.codigo }, data, futura: data > ctx.hoje, registrada: Boolean(chamada), registrado_por: chamada?.registrado_por || null, registrado_em: chamada?.atualizado_em || chamada?.registrado_em || null, alunos });
+        res.json({ turma: { id, nome: raw.nome, codigo: raw.codigo, frequencia_minima: ctx.turmaPorId.get(id)?.frequencia_minima }, data, futura: data > ctx.hoje, registrada: Boolean(chamada), registrado_por: chamada?.registrado_por || null, registrado_em: chamada?.atualizado_em || chamada?.registrado_em || null, alunos });
     }));
     router.put('/api/gestao/turmas/:id/chamada/:data', can('frequencia.registrar'), wrap(async (req, res) => {
         const registros = req.body?.registros || {}, justificativas = req.body?.justificativas || {};
