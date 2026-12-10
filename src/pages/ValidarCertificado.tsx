@@ -123,11 +123,11 @@ export default function ValidarCertificado() {
 function Resultado({ dados: d }: { dados: Resposta }) {
   const revogado = d.status === 'revogado';
   const demo = Boolean(d.demonstrativo);
-  const tom = revogado ? { borda: 'border-t-[#b42318]', cor: 'text-[#b42318]', fundo: 'bg-[#fdecea]' } : demo ? { borda: 'border-t-[var(--wait)]', cor: 'text-[var(--wait)]', fundo: 'bg-[var(--wait-bg)]' } : { borda: 'border-t-[var(--open)]', cor: 'text-[var(--open)]', fundo: 'bg-[var(--open-bg)]' };
-  const Icone = revogado ? CircleX : demo ? TriangleAlert : CircleCheck;
-  const titulo = revogado ? 'Certificado revogado' : demo ? 'Certificado demonstrativo, sem validade oficial' : 'Certificado válido';
+  const tom = revogado ? { borda: 'border-t-[#b42318]', cor: 'text-[#b42318]', fundo: 'bg-[#fdecea]' } : { borda: 'border-t-[var(--open)]', cor: 'text-[var(--open)]', fundo: 'bg-[var(--open-bg)]' };
+  const Icone = revogado ? CircleX : CircleCheck;
+  const titulo = revogado ? 'Certificado revogado' : 'Certificado válido';
   const texto = revogado ? 'Este certificado foi emitido, mas a Prefeitura de Vitória o revogou. Ele não comprova a conclusão do curso.'
-    : demo ? 'O código existe no ambiente de demonstração do Qualifica Vix. Os dados são fictícios e o documento não tem validade oficial.'
+    : demo ? 'Este certificado foi emitido no Qualifica Vix e está ativo no registro. A validade oficial depende da homologação pela Prefeitura de Vitória.'
       : 'Este certificado foi emitido pela Prefeitura de Vitória no programa Qualifica Vix e está ativo no registro.';
   return <article className={`border border-[var(--line)] border-t-4 ${tom.borda} bg-white`} aria-labelledby="validacao-titulo">
     <div className={`flex items-start gap-3 p-6 ${tom.fundo}`}>
@@ -135,7 +135,6 @@ function Resultado({ dados: d }: { dados: Resposta }) {
       <div>
         <h2 id="validacao-titulo" className={`text-2xl font-bold ${tom.cor}`}>{titulo}</h2>
         <p className="mt-1 text-[15px] leading-relaxed text-[var(--ink)]">{texto}</p>
-        {demo && revogado && <p className="mt-2 text-[14px] font-semibold text-[var(--wait)]">Certificado demonstrativo, sem validade oficial.</p>}
       </div>
     </div>
     {revogado && <div className="border-t border-[var(--line)] px-6 py-4 text-[15px]">

@@ -99,7 +99,7 @@ function montar(now, estadoPronto) {
         { id: 3, ordem: 3, pergunta: 'Como faço a inscrição?', resposta: 'Pelo assistente do site: escolha a turma, confirme seu vínculo com Vitória e informe seus dados. Ao final você recebe um número de protocolo.' },
         { id: 4, ordem: 4, pergunta: 'A inscrição garante a vaga?', resposta: 'A equipe confere o comprovante de residência ou de trabalho em Vitória e confirma a matrícula. Quando a turma lota, a inscrição entra na lista de espera por ordem de chegada.' },
         { id: 5, ordem: 5, pergunta: 'Quantas faltas posso ter?', resposta: 'Para concluir é preciso frequência mínima, em geral de 75% das aulas. Faltas justificadas ficam registradas, mas não contam como presença.' },
-        { id: 6, ordem: 6, pergunta: 'Recebo certificado?', resposta: 'Nesta demonstração, quem conclui com a frequência mínima recebe um certificado demonstrativo com código e QR Code de validação.' },
+        { id: 6, ordem: 6, pergunta: 'Recebo certificado?', resposta: 'Quem conclui o curso com a frequência mínima recebe certificado com código e QR Code de validação.' },
     ];
     // Unidades, instrutores e catálogo
     INSTRUTORES.forEach(([nome, especialidades], k) => state.instrutores.push({ id: k + 1, nome, email: `${nome.split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}.instrutor@example.com`, especialidades, ativo: true, criado_em: instante(-400), demonstrativo: true }));

@@ -824,10 +824,6 @@ async function renderCertificado(cert = {}, opts = {}) {
     if (wP && ctx.marca('prefeitura', lx, 48, hLogo)) lx += wP;
     if (sep) { doc.moveTo(lx + sep / 2, 50).lineTo(lx + sep / 2, 48 + hLogo - 2).lineWidth(0.6).strokeColor(COR.linha).stroke(); lx += sep; }
     if (wQ) ctx.marca('qualifica', lx, 48, hLogo);
-    if (demonstrativo) {
-        ctx.fonte('B', 7, COR.vermelho);
-        ctx.texto('DEMONSTRATIVO', W - 60 - 120, 40, { width: 120, align: 'right', lineBreak: false, characterSpacing: 1 });
-    }
 
     const cw = W - 140;
     ctx.fonte('M', 8, COR.mudo).texto('PREFEITURA MUNICIPAL DE VITÓRIA · PROGRAMA QUALIFICA VIX', 70, 106, { width: cw, align: 'center', characterSpacing: 1.6, lineBreak: false });
@@ -909,7 +905,8 @@ async function renderCertificado(cert = {}, opts = {}) {
         ctx.texto('REVOGADO', sx - tw / 2, ctx.topoCentrado(sy), { lineBreak: false, characterSpacing: 6 });
         doc.restore();
     }
-    if (demonstrativo) ctx.marcaDagua('DOCUMENTO DEMONSTRATIVO — SEM VALIDADE OFICIAL', { cor: COR.vermelho, opacidade: 0.09, fracao: 0.74, maxTamanho: 40 });
+    // Sem marca d'água: a linha de homologação no rodapé informa que a validade oficial depende da Prefeitura.
+    void demonstrativo;
 
     doc.end();
     return ctx.pronto;

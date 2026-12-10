@@ -1,10 +1,5 @@
 const { test, expect } = require('@playwright/test');
 
-// Elegibilidade primeiro: declara o vínculo e confirma a turma antes de chegar ao cadastro com CPF.
-async function iniciarCadastro(page) {
-    await page.getByRole('button', { name: /Moro em Vitória/ }).click();
-    await page.getByRole('button', { name: /Escolher esta turma/ }).click();
-}
 
 test.beforeEach(async ({ page, request }) => {
     await request.post('/__test/reset');
@@ -43,7 +38,6 @@ test('Dúvida na etapa CPF mantém progresso e não cria balão vazio', async ({
         await route.fulfill({ json: { reply: 'Os cursos são gratuitos e têm certificado. /pre-inscricao/2', fonte: 'ia' } });
     });
     await page.goto('/pre-inscricao/2');
-    await iniciarCadastro(page);
     const input = page.getByRole('textbox', { name: 'CPF', exact: true });
     await expect(input).toBeEnabled();
     await expect(input).toHaveAttribute('type', 'text');
@@ -75,7 +69,6 @@ test('Telefone alternativo: dúvida envia contexto; nao pula sem chamar chat', a
         await route.fulfill({ json: { reply: 'É um contato extra. Se não tiver, toque em Pular.', fonte: 'ia' } });
     });
     await page.goto('/pre-inscricao/2');
-    await iniciarCadastro(page);
     const answer = page.getByRole('textbox', { name: 'Sua resposta', exact: true });
     const submit = async (input, value) => {
         await expect(input).toBeEnabled();
@@ -116,7 +109,6 @@ test('Segunda inscrição exige código, valida sessão e oferece autopreenchime
         await route.fulfill({ json: { data: { cpf: '52998224725', nome: 'Pessoa de teste', email: 'teste@example.invalid', cep: '29010000' }, historico: [] } });
     });
     await page.goto('/pre-inscricao/2');
-    await iniciarCadastro(page);
     const cpf = page.getByRole('textbox', { name: 'CPF', exact: true });
     await expect(cpf).toBeEnabled(); await cpf.fill('52998224725'); await cpf.press('Enter');
     await page.getByRole('button', { name: /Enviar.*código/i }).click();
@@ -129,7 +121,6 @@ test('Segunda inscrição exige código, valida sessão e oferece autopreenchime
 
 test('Sem SMTP explica indisponibilidade e permite preencher manualmente', async ({ page }) => {
     await page.goto('/pre-inscricao/2');
-    await iniciarCadastro(page);
     const cpf = page.getByRole('textbox', { name: 'CPF', exact: true });
     await expect(cpf).toBeEnabled(); await cpf.fill('52998224725'); await cpf.press('Enter');
     await page.getByRole('button', { name: /Enviar.*código/i }).click();

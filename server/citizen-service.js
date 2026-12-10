@@ -95,6 +95,9 @@ function enroll(state, body, req, now = Date.now()) {
         matricula_confirmada: 0, matricula_confirmada_em: null, criado_em: new Date(now).toISOString(),
         // Reservation deadlines begin when the institution contacts the citizen.
         convocado_em: null, vaga_expira_em: null,
+        // Vínculo explícito para a validação da equipe (mesma regra de validateEligibility).
+        vinculo: String(profile.municipio || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase() === 'vitoria' && String(profile.uf || '').trim().toUpperCase() === 'ES' ? 'morador' : 'trabalhador',
+        origem: 'chatbot',
         autoriza_lgpd: body.autoriza_lgpd === 'sim' ? 'sim' : 'nao',
         autoriza_uso_imagem: body.autoriza_uso_imagem === 'sim' ? 'sim' : 'nao',
         aceitou_termos_ciencia: true, aceitou_aviso_lgpd: true,
@@ -105,7 +108,8 @@ function enroll(state, body, req, now = Date.now()) {
     return { enrollment, course };
 }
 
-function createCitizenRouter(db, { sendCode, notifyEnrollment = async () => ({}) }) {
+function createCitizenRouter(db, options = {}) {
+    const { sendCode, notifyEnrollment = async () => ({}) } = options;
     const router = express.Router();
     const handler = fn => async (req, res) => {
         res.set('Cache-Control', 'no-store');
@@ -201,6 +205,7 @@ function createCitizenRouter(db, { sendCode, notifyEnrollment = async () => ({})
             state.sessions[digest(token)] = { cpf: normalizeCpf(req.body.cpf), expiresAt };
             return saved;
         });
+        options.registrarEvento?.({ sessao: req.body?.sessao, etapa: 'concluido', curso_id: saved.course.id });
         let notifications;
         try { notifications = await notifyEnrollment(saved); } catch { notifications = { email: 'falhou' }; }
         res.json({ status: 'ok', protocolo: `QV-${saved.enrollment.id.toString().padStart(6, '0')}`, status_inscricao: saved.enrollment.status_inscricao, notificacoes: notifications, sessionToken: token, expiresAt });

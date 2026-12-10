@@ -167,7 +167,7 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
 
     // 1. CPF
     list.push({
-      pergunta: `Olá! 🐢 Eu sou o Vitoruga, assistente virtual do Qualifica Vix. Que legal que você quer se inscrever para <strong>{CURSO_NOME}</strong>! <br/><br/>Para começar, digite seu <strong>CPF</strong> no campo abaixo, só os números.`,
+      pergunta: `Olá! 🐢 Eu sou o Vitoruga, assistente virtual do Qualifica Vix. Que legal que você quer se inscrever para <strong>{CURSO_NOME}</strong>! <br/><br/>Os cursos são gratuitos e exclusivos para quem <strong>mora ou trabalha em Vitória (ES)</strong>. Vou conferir isso pelo seu CEP logo em seguida.<br/><br/>Para começar, digite seu <strong>CPF</strong> no campo abaixo, só os números.`,
       tipo: 'texto',
       chave: 'cpf',
       mascara: 'cpf',
@@ -652,6 +652,23 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
   };
 
   // Form Submission
+  // Indicadores anônimos do atendimento (sem CPF, nome ou texto digitado), para a Central do chatbot da gestão.
+  // A conclusão é registrada pelo servidor somente depois de gravar a inscrição.
+  const sessaoAtendimento = useRef<string>(typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '');
+  const registrarEtapa = (etapa: string) => {
+    if (!sessaoAtendimento.current) return;
+    try {
+      fetch('/api/chat/eventos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ sessao: sessaoAtendimento.current, etapa, curso_id: Number(cursoId) || undefined }) }).catch(() => {});
+    } catch { /* indicador nunca interrompe a inscrição */ }
+  };
+  useEffect(() => { registrarEtapa('inicio'); registrarEtapa('curso'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const chave = obterRoteiroAtivo()[etapaAtual]?.chave;
+    if (chave === 'cep') registrarEtapa('dados');
+    if (chave === 'confirmacao_final') registrarEtapa('confirmacao');
+  }, [etapaAtual]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const enviarInscricaoAoBanco = async (dadosFinais: any) => {
     await addBotMessage('Processando sua pré-inscrição junto à Prefeitura... ⏳', 1500);
 
@@ -662,7 +679,8 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
       autoriza_uso_imagem: autorizaUsoImagem ? 'sim' : 'nao',
       versao_termos: '2.0',
       mascote_preferido: preference,
-      timestamp_aceite_lgpd: new Date().toISOString()
+      timestamp_aceite_lgpd: new Date().toISOString(),
+      sessao: sessaoAtendimento.current || undefined,
     };
 
     try {
@@ -681,6 +699,7 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
           return;
         }
         setProtocoloGerado(responseData.protocolo);
+        setInscricoesAtivas(n => n + 1);
         if (responseData.sessionToken) {
           setSessionToken(responseData.sessionToken);
           saveCitizenSession(responseData.sessionToken, responseData.expiresAt);
@@ -1171,7 +1190,7 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
             </span>
           </div>
           <span className="text-sm bg-primary/5 border border-slate-200 px-2 py-0.5 rounded-full font-sans tabular-nums font-bold text-accent">
-            Você pode se inscrever em até {limiteInscricoes} cursos (já tem {inscricoesAtivas})
+            Você pode se inscrever em até {limiteInscricoes} cursos{inscricoesAtivas > 0 ? ` (já tem ${inscricoesAtivas})` : ''}
           </span>
         </div>
 
@@ -1266,6 +1285,7 @@ export default function InscricaoCadastral({ cursoSelecionado }: { cursoSelecion
               }}>Sim, trabalho em Vitória</button>}
               {!semVinculoVitoria && <button type="button" disabled={isTyping} className="border border-slate-200 text-primary rounded-xl py-2.5 px-4 text-sm font-bold disabled:opacity-50" onClick={async () => {
                 setSemVinculoVitoria(true);
+                registrarEtapa('inelegivel');
                 setRespostasUsuario(prev => ({ ...prev, mora_vitoria: 'nao', trabalha_vitoria: 'nao' }));
                 addUserMessage('Não trabalho em Vitória');
                 await addBotMessage('🐢 Obrigada pelo seu interesse! Neste momento, os cursos do Qualifica Vix atendem pessoas que <strong>moram ou trabalham em Vitória</strong>. Como você não possui esse vínculo, não podemos continuar com a pré-inscrição.<br/><br/>Se o CEP foi digitado por engano, escolha <strong>Corrigir o CEP</strong>. Você pode continuar conhecendo os cursos pela página inicial.', 600);

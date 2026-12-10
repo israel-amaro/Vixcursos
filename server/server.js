@@ -13,7 +13,6 @@ const chatTelemetria = require('./gestao/chatbot');
 const { createCitizenRouter } = require('./citizen-service');
 const { createStateAdminRouter } = require('./state-admin-router');
 const { aiChatReply, validateContexto } = require('./ai-chat');
-const { demoEnrollment } = require('./chat-enrollment');
 const { localDay } = require('./course-state');
 if (process.env.QUALIFICA_DEMO_LOCAL !== '1') require("dotenv").config({ path: ['.env.local', '.env'] });
 
@@ -91,11 +90,6 @@ async function createApp(options = {}) {
     // Servir frontend
     app.use(express.static(path.join(__dirname, "..", "dist"), { index: 'index.html' }));
 
-    if (demo) {
-        const unavailableInDemo = (_req, res) => res.status(404).set('Cache-Control', 'no-store').json({ error: 'Serviço indisponível no ambiente demonstrativo.' });
-        app.use(['/api/cidadaos', '/api/cep', '/inscricao'], unavailableInDemo);
-        app.post('/api/interessados', unavailableInDemo);
-    }
     app.use((req, res, next) => {
         if (req.path.toLowerCase().startsWith('/api/cursos-public')) res.set('Cache-Control', 'no-store');
         else if (/^\/api\/(faq|configuracoes-public)(\/|$)/.test(req.path) || req.path.startsWith('/public/')) res.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
@@ -127,7 +121,13 @@ async function createApp(options = {}) {
             const response = await fetch(`https://viacep.com.br/ws/${req.params.cep}/json/`, { signal: AbortSignal.timeout(8000) });
             if (!response.ok) throw new Error('ViaCEP indisponível');
             res.json(await response.json());
-        } catch { res.status(503).json({ error: 'Consulta de endereço temporariamente indisponível.' }); }
+        } catch {
+            // Sem acesso à consulta externa, a faixa oficial de CEP de Vitória (29000-000 a 29099-999) ainda identifica o município;
+            // rua e bairro ficam para a pessoa informar. Fora dessa faixa, a consulta é necessária.
+            const numero = Number(req.params.cep);
+            if (numero >= 29000000 && numero <= 29099999) return res.json({ cep: req.params.cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'), localidade: 'Vitória', uf: 'ES', logradouro: '', bairro: '', complemento: '', parcial: true });
+            res.status(503).json({ error: 'Consulta de endereço temporariamente indisponível.' });
+        }
     });
 
     if (db.readState && db.mutate) {
@@ -137,21 +137,6 @@ async function createApp(options = {}) {
         });
         app.use(createStateAdminRouter(db, exigirAuthAdmin, { now: options.now }));
         app.use(createInterestedRouter(db, exigirAuthAdmin));
-        if (demo) app.post('/api/chat/inscricoes', async (req, res) => {
-            res.set('Cache-Control', 'no-store');
-            const origin = req.get('origin');
-            if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Origem inválida.' });
-            try {
-                const result = await db.mutate(s => demoEnrollment(s, req.body, clock()));
-                registrarChat({ sessao: req.body?.sessao, etapa: 'concluido', curso_id: req.body?.curso_id });
-                res.status(result.created ? 201 : 200).json(result.receipt);
-            } catch (err) {
-                const msg = String(err.message || '');
-                const desfecho = !err.status || err.status >= 500 ? 'erro' : /exclusiva/.test(msg) ? 'inelegivel' : /Já existe/.test(msg) ? 'duplicado' : /esgotad|vaga/i.test(msg) ? 'lotado' : /não recebe/.test(msg) ? 'fora_prazo' : null;
-                if (desfecho) registrarChat({ sessao: req.body?.sessao, desfecho, curso_id: req.body?.curso_id });
-                res.status(err.status || 503).json({ error: err.status && err.status < 500 ? err.message : 'Não foi possível confirmar a inscrição. Tente novamente com a mesma solicitação.' });
-            }
-        });
         // Telemetria anônima do assistente (etapas da conversa), para a Central do chatbot.
         app.post('/api/chat/eventos', (req, res) => {
             const origin = req.get('origin');
@@ -161,6 +146,7 @@ async function createApp(options = {}) {
             res.status(204).end();
         });
         app.use(createCitizenRouter(db, {
+            registrarEvento: registrarChat,
             sendCode: async (email, code) => {
                 if (!EMAIL_CONFIGURADO) throw new Error('SMTP não configurado.');
                 await mailer.sendMail({ from: EMAIL_FROM, to: email, subject: 'Seu código de acesso — Qualifica Vix', text: `Seu código de acesso ao Qualifica Vix é ${code}. Ele expira em 5 minutos. Se você não solicitou, ignore esta mensagem.` });
@@ -198,15 +184,15 @@ async function createApp(options = {}) {
         const state = await db.readState();
         const courses = availableCourses(state);
         if (demo) {
-            const reply = chatReply(courses, message);
-            if (db.doc) db.doc('chatbot').mutate(d => { chatTelemetria.registrarMensagem(d, message, !reply.startsWith('Não entendi'), clock()); }).catch(() => {});
+            const reply = chatReply(courses, message, state.faq);
+            if (db.doc) db.doc('chatbot').mutate(d => { chatTelemetria.registrarMensagem(d, message, !reply.startsWith('Ainda não sei'), clock()); }).catch(() => {});
             return res.json({ reply, resposta: reply, fonte: 'regras' });
         }
         const { reply, fonte } = await aiChatReply({ courses, message,
             contexto: validateContexto(req.body.contexto),
             history: req.body.history, limit: state.configuracoes?.[0]?.limite_inscricoes_semestre || 4,
-            fallback: chatReply }, options.aiChat);
-        if (db.doc) db.doc('chatbot').mutate(d => { chatTelemetria.registrarMensagem(d, message, !String(reply).startsWith('Não entendi'), clock()); }).catch(() => {});
+            fallback: (cursos, mensagem) => chatReply(cursos, mensagem, state.faq) }, options.aiChat);
+        if (db.doc) db.doc('chatbot').mutate(d => { chatTelemetria.registrarMensagem(d, message, !String(reply).startsWith('Ainda não sei'), clock()); }).catch(() => {});
         res.json({ reply, resposta: reply, fonte });
     }));
     app.get('*', (req, res, next) => {
@@ -217,7 +203,7 @@ async function createApp(options = {}) {
 }
 const normalizeText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 // The chat widget turns the first "/pre-inscricao/<id>" in a reply into an enrollment button.
-function chatReply(courses, message) {
+function chatReply(courses, message, faqs = []) {
     courses = courses.filter(c => c.aceita_inscricoes !== false && Number(c.vagas_disponiveis) > 0);
     const text = normalizeText(message);
     const has = words => words.some(w => text.includes(w));
@@ -225,7 +211,26 @@ function chatReply(courses, message) {
     const line = c => `• ${c.nome} — ${c.local || 'local a definir'} — ${vagas(c) > 0 ? `${vagas(c)} vagas livres` : 'lista de espera'}\n  Inscrição: /pre-inscricao/${c.id}`;
     const detail = c => `${c.nome}\nLocal: ${c.local || 'a definir'}\nSituação: ${c.situacao_label || 'Inscrições abertas'}\nVagas: ${vagas(c) > 0 ? `${vagas(c)} livres de ${c.vagas_totais ?? c.vagas}` : 'lista de espera'}\n\nPara se inscrever: /pre-inscricao/${c.id}`;
     const none = 'No momento não há cursos com inscrições abertas. Consulte o catálogo novamente em outro momento.';
-    if (!text) return 'Olá! Pergunte, por exemplo: "lista de cursos", "vagas", "curso de informática" ou "quero me inscrever".';
+    const sugestoes = 'Posso ajudar com os cursos com inscrições abertas, vagas, locais das aulas, quem pode participar ou como fazer a inscrição.';
+    if (!text) return `Olá! Eu sou o Vitoruga, assistente do Qualifica Vix. ${sugestoes}`;
+    // Conversa: saudação, pedido de ajuda e agradecimento (respostas fixas, sem inventar dados de turmas).
+    const saudacao = /^(oi+|ola|opa|eai|e ai|hey|bom dia|boa tarde|boa noite|tudo bem|tudo bom|salve)\b/.exec(text);
+    if (saudacao && text.split(/\s+/).length <= 5) {
+        const cumprimento = { 'bom dia': 'Bom dia', 'boa tarde': 'Boa tarde', 'boa noite': 'Boa noite' }[saudacao[1]] || 'Olá';
+        return `${cumprimento}! Eu sou o Vitoruga, assistente do Qualifica Vix. Os cursos são gratuitos e para quem mora ou trabalha em Vitória (ES).${courses.length ? ` Hoje há ${courses.length} ${courses.length === 1 ? 'curso com inscrições abertas' : 'cursos com inscrições abertas'}.` : ''} ${sugestoes}`;
+    }
+    if (has(['obrigad', 'valeu', 'agradec'])) return 'Por nada! Se precisar, é só chamar. Para se inscrever, escolha um curso e toque em "Inscrever-se".';
+    if (has(['ajuda', 'ajudar', 'como funciona', 'nao sei', 'duvida', 'socorro', 'o que voce faz'])) {
+        return `Claro! A inscrição é simples:\n1. Escolha um curso com inscrições abertas.\n2. Converse comigo no assistente de inscrição: confiro se você mora ou trabalha em Vitória e registro seus dados.\n3. Você recebe um número de protocolo e a equipe entra em contato para confirmar a matrícula.\n\n${courses.length ? `Cursos abertos agora:\n\n${courses.slice(0, 4).map(line).join('\n\n')}${courses.length > 4 ? '\n\nDiga "lista de cursos" para ver todos.' : ''}` : none}`;
+    }
+    if (has(['quem pode', 'posso fazer', 'posso me inscrever', 'requisito', 'moro em', 'moro na', 'vila velha', 'serra', 'cariacica', 'viana', 'guarapari', 'outra cidade', 'fora de vitoria'])) {
+        return 'Os cursos do Qualifica Vix são para quem mora ou trabalha no município de Vitória (ES). Se você mora em outra cidade, mas trabalha em Vitória, também pode se inscrever. Cada curso informa as datas, o local e eventuais requisitos.';
+    }
+    if (has(['gratuit', 'gratis', 'pago', 'pagar', 'preco', 'valor', 'custa', 'mensalidade', 'taxa'])) return 'Os cursos do Qualifica Vix são gratuitos e oferecidos pela Prefeitura de Vitória.';
+    // Perguntas frequentes cadastradas pela equipe no Portal de Gestão (conteúdo oficial).
+    const palavras = text.split(/[^a-z0-9]+/).filter(w => w.length >= 4);
+    const faq = (Array.isArray(faqs) ? faqs : []).map(f => ({ f, nota: palavras.filter(w => normalizeText(f.pergunta).includes(w)).length })).sort((a, b) => b.nota - a.nota)[0];
+    if (faq && faq.nota >= 2) return faq.f.resposta;
     if (!courses.length) return none;
     const byId = text.match(/(?:curso|id)\s*(\d+)/);
     if (byId) {
@@ -243,7 +248,7 @@ function chatReply(courses, message) {
     }
     if (has(['onde', 'local', 'endereco', 'bairro'])) return `Locais das turmas:\n\n${[...new Set(courses.map(c => c.local || 'A definir'))].map(l => `• ${l}`).join('\n')}`;
     if (has(['curso', 'lista', 'catalogo', 'opcoes'])) return `Cursos com inscrições:\n\n${courses.map(line).join('\n\n')}`;
-    return 'Não entendi. Tente perguntar: "lista de cursos", "vagas", "onde são as aulas" ou o nome da área, como "informática".';
+    return `Ainda não sei responder isso. ${sugestoes} Você também pode perguntar pelo nome da área, como "informática" ou "cozinha".`;
 }
 
 if (require.main === module) createApp().then(app => app.listen(SERVER_PORT));

@@ -82,7 +82,7 @@ export default function Header() {
 
         <div className="hidden justify-self-end min-[1200px]:block">
           <MotionPill
-            onClick={() => navigate('/pre-inscricao/escolher')}
+            onClick={() => goTo('cursos-section')}
             tone="brand"
             className="!min-h-11 !px-5 !text-[15px]"
           >
@@ -138,7 +138,7 @@ export default function Header() {
                   Sobre o programa
                 </Link>
               </motion.div>
-              <button onClick={() => { setIsOpen(false); navigate('/pre-inscricao/escolher'); }} className="btn-primary mt-6 w-full">
+              <button onClick={() => { setIsOpen(false); goTo('cursos-section'); }} className="btn-primary mt-6 w-full">
                 Fazer inscrição
               </button>
             </div>

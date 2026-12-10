@@ -101,5 +101,12 @@ test('Chat do Vitoruga devolve links de inscricao', () => {
     assert.match(vagas, /3 vagas livres/); assert.doesNotMatch(vagas, /pre-inscricao\/7/);
     assert.match(chatReply(courses, 'onde sao as aulas'), /SENAI/);
     assert.match(chatReply([], 'vagas'), /não há cursos/);
-    assert.match(chatReply(courses, 'xyz'), /Não entendi/);
+    assert.match(chatReply(courses, 'xyz'), /Ainda não sei responder/);
+    // Conversa natural: saudação, pedido de ajuda, elegibilidade, gratuidade e FAQ cadastrada pela equipe.
+    assert.match(chatReply(courses, 'boa tarde'), /^Boa tarde! Eu sou o Vitoruga/);
+    assert.match(chatReply(courses, 'me ajuda'), /inscrição é simples[\s\S]*\/pre-inscricao\/5/);
+    assert.doesNotMatch(chatReply(courses, 'me ajuda'), /pre-inscricao\/7/);
+    assert.match(chatReply(courses, 'moro na serra, posso fazer?'), /trabalha em Vitória, também pode/);
+    assert.match(chatReply(courses, 'é pago?'), /gratuitos/);
+    assert.equal(chatReply(courses, 'quantas faltas posso ter', [{ pergunta: 'Quantas faltas posso ter?', resposta: 'Resposta oficial.' }]), 'Resposta oficial.');
 });
