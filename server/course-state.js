@@ -2,7 +2,8 @@ const TIME_ZONE = 'America/Sao_Paulo';
 const dayFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
 });
-const inactive = new Set(['cancelado', 'desistencia', 'nao_concluido', 'desistente', 'nao_compareceu', 'concluido', 'evadido', 'certificado_emitido']);
+// Situações que não ocupam vaga. 'indeferido' e 'lista_espera' entram na Fase 2 (gestão de inscrições).
+const inactive = new Set(['cancelado', 'desistencia', 'nao_concluido', 'desistente', 'nao_compareceu', 'concluido', 'evadido', 'certificado_emitido', 'indeferido', 'lista_espera']);
 
 function calendarDate(value) {
     if (typeof value !== 'string') return null;
@@ -57,6 +58,7 @@ function courseState(course, now = Date.now(), demo = false) {
     const free = Number(course.vagas_disponiveis ?? course.vagas);
     let situacao, label;
     if (course.status === 'arquivado') [situacao, label] = ['arquivado', 'Arquivado'];
+    else if (course.status === 'rascunho') [situacao, label] = ['rascunho', 'Rascunho (não publicado)'];
     else if (!publicado) [situacao, label] = ['agendado', 'Aguardando publicação'];
     else if (course.status === 'cancelado') [situacao, label] = ['cancelado', 'Cancelado'];
     else if (!valid || !Number.isSafeInteger(free) || free < 0) [situacao, label] = ['indisponivel', 'Oferta indisponível'];

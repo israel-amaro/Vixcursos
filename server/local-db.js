@@ -680,15 +680,34 @@ function createLocalDb(initialState, options = {}) {
         return [[], []];
     };
 
+    // Documentos separados (segurança, chatbot, limites) e trilha de auditoria em memória, com a mesma interface dos provedores persistentes.
+    const docs = options.docs || {};
+    const audit = options.auditLog || [];
+    const record = entries => { for (const entry of entries) audit.push({ ...clone(entry), id: audit.length + 1 }); };
     return {
         provider: 'local',
         readState: async () => clone(state),
         mutate: async (operation) => {
             const working = clone(state);
-            const result = operation(working);
+            const entries = [];
+            const result = operation(working, { audit: entry => entries.push(entry) });
             Object.assign(state, working);
+            record(entries);
             return result;
         },
+        doc: name => ({
+            read: async () => clone(docs[name] || {}),
+            mutate: async operation => {
+                const working = clone(docs[name] || {});
+                const entries = [];
+                const result = operation(working, { audit: entry => entries.push(entry) });
+                docs[name] = working;
+                record(entries);
+                return result;
+            },
+        }),
+        auditLog: { append: async entries => record(entries), list: async () => clone(audit).reverse() },
+        docs,
         query,
         getConnection: async () => ({ release: () => undefined }),
         state,

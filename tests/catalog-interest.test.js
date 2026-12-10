@@ -3,17 +3,19 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createLocalDb, createLocalState } = require('../server/local-db');
 const { importExistingCourses } = require('../server/catalog-import');
+const { equipar, cookie } = require('./helpers/admin-fixture');
 
 async function exercise(db) {
     assert.deepEqual(await importExistingCourses(db), { imported: 5, existing: 0 });
     assert.deepEqual(await importExistingCourses(db), { imported: 0, existing: 5 });
     await db.mutate(s => { s.cursos.forEach(c => Object.assign(c, { data_inicio: '2099-01-01', data_termino: '2099-12-31' })); });
     const createApp = require('../server/server');
-    const app = await createApp({ db, adminAuth: { getAuth: () => ({ verifySessionCookie: async () => ({ uid: 'test-admin' }) }), allowedUids: ['test-admin'] } });
+    await equipar(db);
+    const app = await createApp({ db, });
     const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
     const base = `http://127.0.0.1:${server.address().port}`;
     const request = async (path, body, admin = false, method = body ? 'POST' : 'GET') => {
-        const response = await fetch(base + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(admin ? { Cookie: 'qualifica_vix_admin_session=test-session' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+        const response = await fetch(base + path, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(admin ? { Cookie: cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
         return { status: response.status, data: await response.json(), headers: response.headers };
     };
     try {
@@ -45,7 +47,7 @@ async function exercise(db) {
         assert.equal((await request(statusPath, { status: 'contatado' }, true, 'PUT')).status, 200);
         assert.equal((await request('/api/admin/stats', null, true)).data.leads, 0);
         assert.equal((await request('/api/admin/interessados/exportar-excel')).status, 401);
-        const excel = await fetch(base + '/api/admin/interessados/exportar-excel', { headers: { Cookie: 'qualifica_vix_admin_session=test-session' } });
+        const excel = await fetch(base + '/api/admin/interessados/exportar-excel', { headers: { Cookie: cookie } });
         assert.equal(excel.status, 200); assert.match(excel.headers.get('content-type'), /spreadsheetml/);
         assert.equal((await request('/cursos/3', { ...body, status: 'arquivado' }, true, 'PUT')).status, 200);
         assert.equal((await request('/api/cursos-public')).data.length, 4);

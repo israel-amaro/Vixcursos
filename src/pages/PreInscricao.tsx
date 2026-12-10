@@ -20,11 +20,22 @@ interface Conversa {
   email: string;
   nomeCurso: string;
   chave: string;
+  sessao?: string;
   protocolo?: string;
   envio?: Envio;
 }
 function nova(curso: number): Conversa {
-  return { etapa: 'vinculo', curso, nome: '', email: '', nomeCurso: '', chave: crypto.randomUUID() };
+  return { etapa: 'vinculo', curso, nome: '', email: '', nomeCurso: '', chave: crypto.randomUUID(), sessao: crypto.randomUUID() };
+}
+// Telemetria anônima do atendimento (sem nome, e-mail ou texto digitado): alimenta a Central do chatbot da gestão.
+const ETAPA_TELEMETRIA: Partial<Record<Etapa, string>> = { vinculo: 'inicio', escolha: 'escolha', oferta: 'curso', nome: 'dados', email: 'dados', revisao: 'confirmacao', inelegivel: 'inelegivel' };
+function registrarEtapa(sessao: string | undefined, etapa: Etapa, curso: number) {
+  const nome = ETAPA_TELEMETRIA[etapa];
+  if (!sessao || !nome) return;
+  try {
+    fetch('/api/chat/eventos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ sessao, etapa: nome, curso_id: curso || undefined }) }).catch(() => {});
+  } catch { /* telemetria nunca interrompe a conversa */ }
 }
 function retomar(rota: string, demo: boolean) {
   const vazia = () => nova(Number(rota) || 0);
@@ -32,7 +43,7 @@ function retomar(rota: string, demo: boolean) {
   try {
     const memoria = JSON.parse(sessionStorage.getItem(storage) || 'null');
     if (memoria?.rota === rota && memoria.ate > Date.now() && typeof memoria.dados?.chave === 'string' &&
-        ['vinculo','inelegivel','escolha','oferta','nome','email','revisao','concluida'].includes(memoria.dados.etapa)) return memoria.dados as Conversa;
+        ['vinculo','inelegivel','escolha','oferta','nome','email','revisao','concluida'].includes(memoria.dados.etapa)) return { sessao: crypto.randomUUID(), ...memoria.dados } as Conversa;
   } catch { /* A navegação continua mesmo em armazenamento restrito. */ }
   return vazia();
 }
@@ -82,6 +93,8 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
     return () => window.clearTimeout(timer);
   }, [c, rota, catalogo.demo]);
   useEffect(() => { titulo.current?.focus({ preventScroll: true }); }, [c.etapa]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { registrarEtapa(c.sessao, c.etapa, c.curso); }, [c.etapa, c.sessao]);
   async function recarregar() {
     const atualizado = await carregarCatalogo(AbortSignal.timeout(10000));
     if (atualizado.demo !== inicial.demo) throw new Error('Ambiente alterado');
@@ -92,7 +105,7 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
   }
   function declarar(v: Vinculo | 'nenhum') {
     // Sem vínculo, nenhum dado pessoal é coletado; a turma escolhida fica guardada caso a pessoa corrija a resposta.
-    if (v === 'nenhum') { atualizar({ ...nova(c.curso), etapa: 'inelegivel' }); return; }
+    if (v === 'nenhum') { atualizar({ ...nova(c.curso), sessao: c.sessao, etapa: 'inelegivel' }); return; }
     const escolhida = curso?.aceita_inscricoes && curso.vagas_disponiveis > 0;
     atualizar({ vinculo: v, etapa: escolhida ? 'oferta' : 'escolha', nomeCurso: escolhida ? curso.nome : '', curso: escolhida ? curso.id : 0 });
     if (c.curso && !escolhida) setAviso('A turma selecionada está indisponível. Você pode escolher outra oferta.');
@@ -121,7 +134,7 @@ function ConversaCurso({ inicial, rota }: { inicial: Catalogo; rota: string }) {
     setC(prev => ({ ...prev, envio }));
     try {
       const resposta = await fetch('/api/chat/inscricoes', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(envio), signal: AbortSignal.timeout(12000), cache: 'no-store' });
+        body: JSON.stringify({ ...envio, sessao: c.sessao }), signal: AbortSignal.timeout(12000), cache: 'no-store' });
       const resultado = await resposta.json();
       if (!resposta.ok) {
         if ([400,403,404,409,422].includes(resposta.status)) {

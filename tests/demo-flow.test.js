@@ -6,9 +6,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { openDemoStore } = require('../server/demo-store');
-const { createDemoState } = require('../server/demo-seed');
-const { issueAccess } = require('../server/demo-auth');
-const { demoApp } = require('../scripts/demo');
+const { createDemoState, createDemoDocs } = require('../server/demo-seed');
+const { demoApp, definirSenhasDemo } = require('../scripts/demo');
 
 async function launch() {
     const { chromium } = require('@playwright/test');
@@ -39,8 +38,9 @@ test('Seed demonstrativo é idempotente, coerente e preserva vagas abertas', () 
             const { createLocalDb } = require('../server/local-db');
             const courses = createLocalDb(state, { demo: true }).getPublicCourses();
             const by = s => courses.filter(c => c.situacao === s).length;
-            assert.ok(by('aberto') >= 5); assert.ok(by('inscricoes_futuras') >= 2); assert.equal(by('esgotado'), 1); assert.equal(by('cancelado'), 1);
-            assert.ok(courses.filter(c => c.aceita_inscricoes).every(c => c.vagas_disponiveis >= 5));
+            assert.ok(by('aberto') >= 10); assert.ok(by('inscricoes_futuras') >= 2); assert.ok(by('esgotado') >= 1); assert.equal(by('cancelado'), 1);
+            assert.ok(courses.filter(c => c.aceita_inscricoes).every(c => c.vagas_disponiveis >= 1));
+            assert.ok(state.usuarios.length >= 500 && state.cursos.length >= 40 && state.preInscricoes.length >= 750, 'volume da demonstração');
             const ids = state.preInscricoes.map(i => i.id); assert.equal(new Set(ids).size, ids.length);
             assert.ok(state.preInscricoes.every(i => state.cursos.some(c => c.id === i.curso_id) && state.usuarios.some(u => u.id === i.usuario_id)));
             assert.ok(state.usuarios.every(u => u.vinculo === 'morador' ? u.municipio === 'Vitória' : u.trabalha_vitoria === 'sim'));
@@ -52,7 +52,8 @@ test('Seed demonstrativo é idempotente, coerente e preserva vagas abertas', () 
 
 test('Chat: inscrição completa, persistência após reload, recusa de inelegível e reflexo na gestão', { timeout: 90000 }, async () => {
     await withDemo(async ({ db, base }) => {
-        db.seed(createDemoState);
+        db.seed(() => createDemoState(), false, s => createDemoDocs(s));
+        const contas = await definirSenhasDemo(db);
         const before = (await db.readState()).preInscricoes.length;
         const vagasAntes = (await (await fetch(base + '/api/cursos-public/1')).json()).vagas_disponiveis;
         const browser = await launch();
@@ -100,23 +101,25 @@ test('Chat: inscrição completa, persistência após reload, recusa de inelegí
             assert.deepEqual([saved.curso_id, saved.email, saved.vinculo], [1, 'e2e@example.com', 'trabalhador']);
             assert.equal((await (await fetch(base + '/api/cursos-public/1')).json()).vagas_disponiveis, vagasAntes - 1);
 
-            // Gestão: sem sessão é recusado; com código local de uso único, os indicadores reconciliam com o banco.
-            assert.equal((await fetch(base + '/api/admin/demo/indicadores')).status, 401);
-            const code = issueAccess(db);
-            const login = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: code }) });
+            // Gestão: sem sessão é recusado; com e-mail e senha da equipe fictícia, painel e relatórios reconciliam com o banco.
+            assert.equal((await fetch(base + '/api/gestao/painel')).status, 401);
+            const gestora = contas.find(c => c.email === 'gestora@example.com');
+            const login = await fetch(base + '/api/gestao/sessao', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-QV-Gestao': '1', Origin: base }, body: JSON.stringify({ email: gestora.email, senha: gestora.senha }) });
             assert.equal(login.status, 200);
             const cookie = login.headers.get('set-cookie').split(';')[0];
-            const reuse = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: code }) });
-            assert.equal(reuse.status, 401, 'código de gestão é de uso único');
-            const report = await (await fetch(base + '/api/admin/demo/indicadores?curso=1', { headers: { Cookie: cookie } })).json();
-            const turma = report.turmas[0];
-            assert.equal(turma.inscricoes, state.preInscricoes.filter(i => i.curso_id === 1).length);
+            const get = async rota => (await fetch(base + rota, { headers: { Cookie: cookie } })).json();
+            const turma = (await get('/api/gestao/turmas/1')).turma;
+            assert.equal(turma.total_inscricoes, state.preInscricoes.filter(i => i.curso_id === 1).length);
             assert.equal(turma.livres, vagasAntes - 1);
-            const all = await (await fetch(base + '/api/admin/demo/indicadores', { headers: { Cookie: cookie } })).json();
-            assert.equal(all.totais.inscricoes, state.preInscricoes.length);
-            assert.equal(all.totais.pessoas, new Set(state.preInscricoes.map(i => i.usuario_id)).size);
-            const csv = await (await fetch(base + '/api/admin/demo/indicadores.csv', { headers: { Cookie: cookie } })).text();
+            const painel = await get('/api/gestao/painel');
+            assert.equal(painel.totais.inscricoes, state.preInscricoes.length);
+            assert.equal(painel.totais.pessoas, new Set(state.preInscricoes.map(i => i.usuario_id)).size);
+            const nova = await get('/api/gestao/inscricoes?q=' + protocolo);
+            assert.equal(nova.total, 1); assert.equal(nova.linhas[0].situacao, 'pendente_validacao');
+            const csv = await (await fetch(base + '/api/gestao/relatorios/inscricoes?formato=csv', { headers: { Cookie: cookie } })).text();
             assert.match(csv, /Cozinha básica e boas práticas/); assert.doesNotMatch(csv, /@example\.com/);
+            const chat = await get('/api/gestao/chatbot');
+            assert.ok(chat.totais.concluidos >= 1, 'atendimento concluído aparece na central do chatbot');
         } finally { await browser.close(); }
     });
 });

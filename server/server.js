@@ -5,7 +5,11 @@ const nodemailer = require("nodemailer");
 const { createLocalDb } = require("./local-db");
 const { createLazyFirebaseDb } = require('./firebase-db');
 const { createInterestedRouter } = require('./interested-router');
-const { createAdminAuth } = require('./admin-auth');
+const { createStaffAuth } = require('./gestao/auth');
+const { createGestaoRouter } = require('./gestao/router');
+const { createCertificadosRouter } = require('./gestao/certificados');
+const { createRelatoriosRouter } = require('./gestao/relatorios');
+const chatTelemetria = require('./gestao/chatbot');
 const { createCitizenRouter } = require('./citizen-service');
 const { createStateAdminRouter } = require('./state-admin-router');
 const { aiChatReply, validateContexto } = require('./ai-chat');
@@ -40,32 +44,58 @@ async function createApp(options = {}) {
     const demo = options.demo === true;
     // Relógio único das regras de negócio; os testes podem injetar options.now.
     const clock = () => (typeof options.now === 'function' ? options.now() : Date.now());
-    if (demo && (IS_PRODUCTION || options.db?.provider !== 'demo' || !options.adminAuth)) {
-        throw new Error('Demonstração requer banco isolado e autenticação local fora de produção.');
+    if (demo && (IS_PRODUCTION || options.db?.provider !== 'demo')) {
+        throw new Error('Demonstração requer banco isolado fora de produção.');
     }
     const EMAIL_CONFIGURADO = Boolean(!demo && EMAIL_USER && EMAIL_PASS && EMAIL_FROM);
 
-    const adminAuth = createAdminAuth(options.adminAuth);
-    const exigirAuthAdmin = adminAuth.requireAuth;
-    app.use(adminAuth.router);
-    app.use(adminAuth.protectPages);
 
     function responderErroBanco(res, erro) {
         console.error('[db]', erro.code || 'indisponível');
         return res.status(erro.status || 503).json({ error: 'Não foi possível carregar os dados. Tente novamente em alguns instantes.' });
     }
 
-    // Servir frontend
-    app.use(express.static(path.join(__dirname, "..", "dist")));
-
     const db = options.db || (DB_PROVIDER === 'local' ? createLocalDb() : createLazyFirebaseDb());
+
+    app.use(require('./rate-limit').createRateLimit(db));
+    // Portal de Gestão: equipe com e-mail e senha no banco, perfis e auditoria (server/gestao).
+    const staff = createStaffAuth(db, { now: options.now, demo, secure: options.secure, enviarRedefinicao: async ({ email, nome, link }) => {
+        const url = baseUrl + link;
+        if (demo) { console.log(`[demonstração] Caixa de saída simulada · redefinição de senha para ${email}: http://${process.env.QUALIFICA_DEMO_HOST || '127.0.0.1:4173'}${link}`); return; }
+        if (!EMAIL_CONFIGURADO) throw new Error('SMTP não configurado.');
+        await mailer.sendMail({ from: EMAIL_FROM, to: email, subject: 'Redefinição de senha — Qualifica Vix', text: `Olá, ${nome}.\n\nRecebemos um pedido para criar uma nova senha de acesso ao Portal de Gestão do Qualifica Vix. Use o link abaixo em até 30 minutos:\n\n${url}\n\nSe você não fez o pedido, ignore esta mensagem; sua senha atual continua valendo.` });
+    } });
+    // Rotas administrativas antigas: mantidas por compatibilidade, somente para superadministradores.
+    const exigirAuthAdmin = [staff.exigirEquipe, staff.can('legado.api')];
+    app.use(staff.router);
+    app.use(createGestaoRouter(db, staff, { now: options.now, demo }));
+    app.use(createCertificadosRouter(db, staff, { now: options.now, demo, baseUrl: process.env.PUBLIC_BASE_URL }));
+    app.use(createRelatoriosRouter(db, staff, { now: options.now, demo }));
+
+    // Caminhos codificados ou com outra caixa (ex.: /%61dmin, /ADMIN) nunca chegam aos arquivos estáticos.
+    app.use((req, res, next) => {
+        let decodificado;
+        try { decodificado = decodeURIComponent(req.path); } catch { return res.status(400).end(); }
+        if (/^\/admin(?:\/|$)/i.test(decodificado) && !/^\/admin(?:\/|$)/i.test(req.path)) return res.status(404).end();
+        next();
+    });
+    // Área administrativa: SPA pública (sem dados); todo conteúdo vem das APIs protegidas.
+    const legado = { 'login.html': '/admin/entrar', 'menu.html': '/admin/turmas', 'inscritos.html': '/admin/inscricoes', 'interessados.html': '/admin/lista-de-espera', 'cursos.html': '/admin/turmas', 'relatorios.html': '/admin/relatorios', 'faq.html': '/admin/chatbot', 'indicadores.html': '/admin' };
+    app.get(/^\/admin(?:\/.*)?$/i, (req, res, next) => {
+        const arquivo = req.path.split('/').pop().toLowerCase();
+        if (legado[arquivo]) return res.redirect(301, legado[arquivo]);
+        if (/\.(?:js|css|png|webp|svg|ico|json|map)$/i.test(req.path)) return res.status(404).end();
+        res.set('Cache-Control', 'no-store').set('X-Frame-Options', 'DENY').sendFile(path.join(__dirname, '..', 'dist', 'admin', 'index.html'), err => err && next());
+    });
+
+    // Servir frontend
+    app.use(express.static(path.join(__dirname, "..", "dist"), { index: 'index.html' }));
 
     if (demo) {
         const unavailableInDemo = (_req, res) => res.status(404).set('Cache-Control', 'no-store').json({ error: 'Serviço indisponível no ambiente demonstrativo.' });
         app.use(['/api/cidadaos', '/api/cep', '/inscricao'], unavailableInDemo);
         app.post('/api/interessados', unavailableInDemo);
     }
-    app.use(require('./rate-limit').createRateLimit(db));
     app.use((req, res, next) => {
         if (req.path.toLowerCase().startsWith('/api/cursos-public')) res.set('Cache-Control', 'no-store');
         else if (/^\/api\/(faq|configuracoes-public)(\/|$)/.test(req.path) || req.path.startsWith('/public/')) res.set('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
@@ -113,10 +143,21 @@ async function createApp(options = {}) {
             if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).json({ error: 'Origem inválida.' });
             try {
                 const result = await db.mutate(s => demoEnrollment(s, req.body, clock()));
+                registrarChat({ sessao: req.body?.sessao, etapa: 'concluido', curso_id: req.body?.curso_id });
                 res.status(result.created ? 201 : 200).json(result.receipt);
             } catch (err) {
+                const msg = String(err.message || '');
+                const desfecho = !err.status || err.status >= 500 ? 'erro' : /exclusiva/.test(msg) ? 'inelegivel' : /Já existe/.test(msg) ? 'duplicado' : /esgotad|vaga/i.test(msg) ? 'lotado' : /não recebe/.test(msg) ? 'fora_prazo' : null;
+                if (desfecho) registrarChat({ sessao: req.body?.sessao, desfecho, curso_id: req.body?.curso_id });
                 res.status(err.status || 503).json({ error: err.status && err.status < 500 ? err.message : 'Não foi possível confirmar a inscrição. Tente novamente com a mesma solicitação.' });
             }
+        });
+        // Telemetria anônima do assistente (etapas da conversa), para a Central do chatbot.
+        app.post('/api/chat/eventos', (req, res) => {
+            const origin = req.get('origin');
+            if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).end();
+            registrarChat({ sessao: req.body?.sessao, etapa: req.body?.etapa, curso_id: Number(req.body?.curso_id) || undefined });
+            res.status(204).end();
         });
         app.use(createCitizenRouter(db, {
             sendCode: async (email, code) => {
@@ -131,6 +172,10 @@ async function createApp(options = {}) {
         }));
     }
 
+    function registrarChat(evento) {
+        if (!db.doc || !chatTelemetria.uuid(evento.sessao)) return;
+        db.doc('chatbot').mutate(d => { chatTelemetria.registrarEvento(d, evento, clock()); }).catch(() => {});
+    }
     const wrap = fn => async (req, res) => { try { await fn(req, res); } catch (e) { responderErroBanco(res, e); } };
     const availableCourses = state => createLocalDb(state, { demo }).getPublicCourses(clock()).filter(c => c.aceita_inscricoes);
     app.get('/public/:tipo', wrap(async (req, res) => {
@@ -153,12 +198,14 @@ async function createApp(options = {}) {
         const courses = availableCourses(state);
         if (demo) {
             const reply = chatReply(courses, message);
+            if (db.doc) db.doc('chatbot').mutate(d => { chatTelemetria.registrarMensagem(d, message, !reply.startsWith('Não entendi'), clock()); }).catch(() => {});
             return res.json({ reply, resposta: reply, fonte: 'regras' });
         }
         const { reply, fonte } = await aiChatReply({ courses, message,
             contexto: validateContexto(req.body.contexto),
             history: req.body.history, limit: state.configuracoes?.[0]?.limite_inscricoes_semestre || 4,
             fallback: chatReply }, options.aiChat);
+        if (db.doc) db.doc('chatbot').mutate(d => { chatTelemetria.registrarMensagem(d, message, !String(reply).startsWith('Não entendi'), clock()); }).catch(() => {});
         res.json({ reply, resposta: reply, fonte });
     }));
     app.get('*', (req, res, next) => {

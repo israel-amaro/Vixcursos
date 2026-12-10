@@ -133,9 +133,9 @@ test('IA: envia apenas catálogo público e conversa mascarada; lê somente cont
 });
 
 test('POST /chat mantém contrato, valida mensagem e aceita histórico inválido com fallback', async () => {
-    const { adminFixture, adminAuth, createLocalDb } = require('./helpers/admin-fixture');
+    const { adminFixture, createLocalDb } = require('./helpers/admin-fixture');
     const db = createLocalDb(adminFixture());
-    const app = await require('../server/server')({ db, adminAuth, aiChat: { env: {} } });
+    const app = await require('../server/server')({ db, aiChat: { env: {} } });
     const server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
     try {

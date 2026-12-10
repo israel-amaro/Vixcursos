@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { adminFixture, adminAuth, cookie, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
+const { adminFixture, cookie, equipar, disableNotifications, createLocalDb } = require('./helpers/admin-fixture');
 const { createLinkToken } = require('../server/survey-certificate-router');
 const { courseState } = require('../server/course-state');
 const { enroll } = require('../server/citizen-service');
@@ -13,7 +13,8 @@ test('Fase 1: acesso assinado, escape, rotas removidas, limite persistente e can
     state.cursos[0].vagas = 1;
     state.cursos[0].data_termino = '2099-12-31';
     const db = createLocalDb(state);
-    const app = await require('../server/server')({ db, adminAuth });
+    await equipar(db);
+    const app = await require('../server/server')({ db });
     const server = app.listen(0, '127.0.0.1'); await once(server, 'listening');
     const base = `http://127.0.0.1:${server.address().port}`;
     const request = (url, method = 'GET', body, admin = false) => fetch(base + url, { method, headers: { 'Content-Type': 'application/json', ...(admin ? { Cookie: cookie } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -32,7 +33,7 @@ test('Fase 1: acesso assinado, escape, rotas removidas, limite persistente e can
         assert.equal((await request(`/api/pre-inscricoes/1/pesquisa-conclusao?token=${token}`, 'POST', { recomendaria: 'sim' })).status, 200);
         for (let n = 0; n < 10; n++) assert.equal((await request('/api/cidadaos/localizar', 'POST', { cpf: '52998224725' })).status, 200);
         assert.equal((await request('/api/cidadaos/localizar', 'POST', { cpf: '52998224725' })).status, 429);
-        assert.ok(Object.keys((await db.readState()).rateLimits).length);
+        assert.ok(Object.keys((await db.doc('limites').read()).rateLimits).length, 'contadores no documento próprio');
         // Repeated calls retain the counter in the database.
         assert.equal((await request('/api/cidadaos/localizar', 'POST', { cpf: '52998224725' })).status, 429);
         await db.mutate(s => { s.preInscricoes[0].situacao_final = 'inscrito'; });
@@ -56,7 +57,7 @@ test('Fase 1: ultima vaga preserva status e limites cobrem todas as rotas', asyn
     s.preInscricoes[0].status = 'cancelado';
     assert.equal(createLocalDb(s).getPublicCourses()[0].vagas_disponiveis, 1);
     const db = createLocalDb(s);
-    await db.mutate(state => { state.rateLimits = { expirado: { count: 100, expiresAt: 1 } }; });
+    await db.doc('limites').mutate(doc => { doc.rateLimits = { expirado: { count: 100, expiresAt: 1 } }; });
     for (const [path, { ip: limit }] of Object.entries(require('../server/rate-limit').limits)) {
         for (let n = 0; n <= limit; n++) {
             let passed = false;
@@ -65,7 +66,8 @@ test('Fase 1: ultima vaga preserva status e limites cobrem todas as rotas', asyn
             assert.equal(passed, n < limit); assert.equal(response.code, n < limit ? 200 : 429);
         }
     }
-    assert.equal((await db.readState()).rateLimits.expirado, undefined);
+    assert.equal((await db.doc('limites').read()).rateLimits.expirado, undefined);
+    assert.equal((await db.readState()).rateLimits, undefined, 'limites fora do estado principal');
 });
 
 test('Rate limit: mesmo IP (CRAS) atende varios CPFs, mas limita repeticao por CPF', async () => {

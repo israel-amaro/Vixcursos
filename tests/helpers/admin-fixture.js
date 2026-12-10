@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const { createLocalDb, createLocalState } = require('../../server/local-db');
 const { localDay } = require('../../server/course-state');
 // Datas relativas ao relógio do teste: as turmas da fixture continuam futuras em qualquer dia de execução.
@@ -16,14 +17,19 @@ function adminFixture() {
     state.interessados = [{ id: 1, nome: 'Carla Teste', email: 'carla@example.invalid', whatsapp: '27988888888', perfil_curso: 'Beleza', curso_id: 1, origem: 'site_curso', status: 'aguardando', criado_em: '2026-10-01T12:00:00Z' }];
     return state;
 }
-const identity = { uid: 'test-admin', email: 'admin@example.invalid', auth_time: Math.floor(Date.now() / 1000) };
-const adminAuth = { allowedUids: ['test-admin'], secure: false, getAuth: () => ({
-    verifyIdToken: async token => { if (token !== 'test-id-token') throw new Error('Invalid test token'); return identity; },
-    createSessionCookie: async () => 'test-session',
-    verifySessionCookie: async token => { if (token !== 'test-session') throw new Error('Invalid test session'); return identity; },
-}) };
-const cookie = 'qualifica_vix_admin_session=test-session';
+// Sessão de superadministrador gravada direto no documento de segurança (sem senha): os testes das rotas
+// antigas usam este cookie. A autenticação por senha é coberta em tests/gestao-api.test.js.
+const TOKEN = crypto.randomBytes(32).toString('hex');
+const cookie = `qv_gestao=${TOKEN}`;
+async function equipar(db, perfil = 'superadmin') {
+    const agora = Date.now();
+    await db.doc('seguranca').mutate(doc => {
+        doc.equipe = [{ id: 1, nome: 'Administração de teste', email: 'admin@example.invalid', perfil, ativo: true, senha: null }];
+        doc.sessoes = [{ hash: crypto.createHash('sha256').update(TOKEN).digest('hex'), usuario_id: 1, criada_em: agora, expira_em: agora + 8 * 3600000, ultima_atividade: agora }];
+    });
+    return cookie;
+}
 function disableNotifications() {
     Object.assign(process.env, { EMAIL_USER: '', EMAIL_PASS: '', EMAIL_FROM: '', TWILIO_ACCOUNT_SID: '', TWILIO_AUTH_TOKEN: '' });
 }
-module.exports = { relDay, adminFixture, adminAuth, cookie, disableNotifications, createLocalDb };
+module.exports = { relDay, adminFixture, cookie, equipar, disableNotifications, createLocalDb };
