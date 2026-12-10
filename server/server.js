@@ -156,7 +156,8 @@ async function createApp(options = {}) {
         app.post('/api/chat/eventos', (req, res) => {
             const origin = req.get('origin');
             if (origin && origin !== `${req.protocol}://${req.get('host')}`) return res.status(403).end();
-            registrarChat({ sessao: req.body?.sessao, etapa: req.body?.etapa, curso_id: Number(req.body?.curso_id) || undefined });
+            // Eventos públicos são só de navegação; a conclusão é registrada pelo servidor após gravar a inscrição.
+            if (req.body?.etapa !== 'concluido') registrarChat({ sessao: req.body?.sessao, etapa: req.body?.etapa, curso_id: Number(req.body?.curso_id) || undefined });
             res.status(204).end();
         });
         app.use(createCitizenRouter(db, {

@@ -75,7 +75,8 @@ body.g-body { font-family: var(--g-font); background: var(--g-bg); color: var(--
 .g-cab h1 { font-size: 24px; line-height: 1.2; letter-spacing: -.022em; margin: 0; font-weight: 650; }
 .g-cab p { margin: 5px 0 0; color: var(--g-muted); max-width: 72ch; }
 .g-cab-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.g-sobretitulo { font-size: 12px; font-weight: 600; color: var(--g-blue); letter-spacing: .02em; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.g-sobretitulo { font-size: 12px; font-weight: 600; color: var(--g-blue); letter-spacing: .02em; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.g-cab > div { min-width: 0; }
 
 /* ---------- Botões ---------- */
 .g-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--g-border-strong); background: #fff; color: var(--g-text); font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: none !important; white-space: nowrap; transition: background .12s, border-color .12s, box-shadow .12s; }
@@ -269,7 +270,7 @@ a.g-pend:hover { background: #fafbfc; }
 .g-tempo .just { color: var(--g-text-2); font-size: 12.5px; background: var(--g-sunken); border-radius: 8px; padding: 6px 9px; margin-top: 5px; }
 .g-dl { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: 8px 14px; margin: 0; font-size: 13.5px; }
 .g-dl dt { color: var(--g-muted); }
-.g-dl dd { margin: 0; font-weight: 500; }
+.g-dl dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
 
 /* ---------- Gráficos ---------- */
 .g-grafico { width: 100%; }
@@ -291,7 +292,8 @@ a.g-pend:hover { background: #fafbfc; }
 .g-hbar-linha .trilho i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--g-blue); border-radius: 0 4px 4px 0; min-width: 2px; }
 .g-hbar-linha .val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--g-text); }
 .g-funil { display: grid; gap: 6px; }
-.g-funil-etapa { display: grid; grid-template-columns: minmax(150px, 30%) 1fr 92px; gap: 12px; align-items: center; font-size: 12.5px; }
+.g-funil-etapa { display: grid; grid-template-columns: minmax(0, 38%) minmax(40px, 1fr) auto; gap: 10px; align-items: center; font-size: 12.5px; }
+.g-funil-etapa > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-funil-etapa .trilho { height: 22px; background: var(--g-sunken); border-radius: 6px; overflow: hidden; }
 .g-funil-etapa .trilho i { display: block; height: 100%; background: var(--g-blue); border-radius: 0 6px 6px 0; }
 .g-funil-etapa .val { text-align: right; font-variant-numeric: tabular-nums; }
@@ -375,7 +377,7 @@ a.g-pend:hover { background: #fafbfc; }
 .g-senha button:hover { background: var(--g-sunken); color: var(--g-text); }
 .g-senha button svg { width: 18px; height: 18px; }
 .g-entrar-linha { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
-.g-entrar-aviso { margin-top: 28px; font-size: 13px; color: var(--g-muted); }
+.g-entrar-aviso { margin: 32px 0 0; font-size: 13px; color: var(--g-muted); text-align: center; }
 .g-entrar-aviso a { color: var(--g-muted); }
 .g-entrar-aviso a:hover { color: var(--g-text); }
 .g-entrar-caixa input:-webkit-autofill, .g-entrar-caixa input:-webkit-autofill:hover, .g-entrar-caixa input:-webkit-autofill:focus { -webkit-text-fill-color: var(--g-text); -webkit-box-shadow: 0 0 0 40px #fff inset; caret-color: var(--g-text); transition: background-color 9999s; }

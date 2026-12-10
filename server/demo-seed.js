@@ -6,7 +6,7 @@
 const { createLocalState } = require('./local-db');
 const { localDay } = require('./course-state');
 const { migrarEstado, codigoTurma } = require('./gestao/migracao');
-const { aulasDaTurma, frequenciaDaInscricao, aplicarSituacao } = require('./gestao/dominio');
+const { aulasDaTurma, frequenciaDaInscricao, aplicarSituacao, SITUACOES } = require('./gestao/dominio');
 const { entrada } = require('./gestao/auditoria');
 
 function gerador(semente) {
@@ -333,7 +333,7 @@ function montar(now, estadoPronto) {
     auditoria.push(entrada(ADM, 'configuracoes.editar', { entidade: 'configuracao', resumo: 'Definiu frequência mínima de 75% e alerta de início em 7 dias', alteracoes: { frequencia_minima_padrao: [null, 75], dias_alerta_inicio: [null, 7] } }, now - 300 * 86400000));
     auditoria.push(entrada(COORD, 'turma.cancelar', { entidade: 'turma', entidade_id: 13, resumo: 'Cancelou VIX-' + state.cursos[12].codigo.slice(4) + '; inscrições canceladas', justificativa: state.cursos[12].cancelamento.motivo }, Date.parse(state.cursos[12].cancelamento.em)));
     if (revogar) auditoria.push(entrada(COORD, 'certificado.revogar', { entidade: 'certificado', entidade_id: revogar.id, resumo: `Revogou ${revogar.codigo}`, justificativa: revogar.motivo_revogacao }, Date.parse(revogar.revogado_em)));
-    for (const i of state.preInscricoes) for (const h of i.historico) if (Date.parse(h.em) > now - 21 * 86400000) auditoria.push(entrada(h.por === equipeCoord ? COORD : OPER, `inscricao.${h.para}`, { entidade: 'inscricao', entidade_id: i.id, resumo: `QV-${String(i.id).padStart(6, '0')}: ${h.de} → ${h.para}`, justificativa: h.justificativa }, Date.parse(h.em)));
+    for (const i of state.preInscricoes) for (const h of i.historico) if (Date.parse(h.em) > now - 21 * 86400000) auditoria.push(entrada(h.por === equipeCoord ? COORD : OPER, `inscricao.${h.para}`, { entidade: 'inscricao', entidade_id: i.id, resumo: `QV-${String(i.id).padStart(6, '0')}: ${SITUACOES[h.de]?.rotulo || h.de} → ${SITUACOES[h.para]?.rotulo || h.para}`, justificativa: h.justificativa }, Date.parse(h.em)));
     auditoria.sort((a, b) => a.em.localeCompare(b.em));
     const seguranca = { equipe: EQUIPE.map(([nome, email, perfil], k) => ({ id: k + 1, nome, email, perfil, instrutor_id: perfil === 'instrutor' ? 1 : null, ativo: email !== 'desativado@example.com', senha: null, precisa_trocar_senha: false, criado_em: instante(-400), mfa: { habilitado: false }, demonstrativo: true })), sessoes: [], redefinicoes: [], acessos: [] };
     const resultado = { state, docs: { documentos: { seguranca, chatbot: { sessoes, perguntas, diario } }, auditoria } };

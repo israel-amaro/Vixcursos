@@ -208,9 +208,11 @@ function createGestaoRouter(db, staff, options = {}) {
     }));
 
     // ---------- Instrutores ----------
-    router.get('/api/gestao/instrutores', can('cursos.ver'), wrap(async (_req, res) => {
+    router.get('/api/gestao/instrutores', can('cursos.ver'), wrap(async (req, res) => {
         const ctx = await ler();
-        res.json(ctx.state.instrutores.map(i => ({ ...i, turmas: ctx.turmas.filter(t => t.instrutor_id === i.id && ['inscricoes_abertas', 'futura', 'em_andamento'].includes(t.fase)).map(t => ({ id: t.id, nome: t.nome, codigo: t.codigo, fase: t.fase, dias: t.dias_rotulo, horario: `${t.horario_inicio}–${t.horario_termino}` })),
+        if (escopo(req, ctx)) fail(403, 'Seu perfil não tem permissão para esta ação.');
+        const contato = req.equipe.permissoes.has('instrutores.editar') || pii(req);
+        res.json(ctx.state.instrutores.map(i => ({ ...i, email: contato ? i.email : undefined, turmas: ctx.turmas.filter(t => t.instrutor_id === i.id && ['inscricoes_abertas', 'futura', 'em_andamento'].includes(t.fase)).map(t => ({ id: t.id, nome: t.nome, codigo: t.codigo, fase: t.fase, dias: t.dias_rotulo, horario: `${t.horario_inicio}–${t.horario_termino}` })),
             turmas_concluidas: ctx.turmas.filter(t => t.instrutor_id === i.id && t.fase === 'concluida').length })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')));
     }));
     const instrutorCampos = b => {
@@ -268,6 +270,7 @@ function createGestaoRouter(db, staff, options = {}) {
         const campos = { catalogo_id: curso.id, nome, curso_id: curso.area_id, categoria_id: curso.categoria_id || curso.area_id, local_id, modalidade_id, instrutor_id, vagas,
             data_inicio, data_termino, dias_semana: dias, horario_inicio: hi, horario_termino: hf, data_abertura_inscricao: abertura, data_encerramento_inscricao: encerramento,
             carga_horaria, descricao: curso.descricao, ementa: curso.ementa, competencias: curso.competencias,
+            pre_requisitos: curso.pre_requisitos || '', idade_min: curso.idade_min ?? null, idade_max: curso.idade_max ?? null,
             observacoes: texto(b.observacoes ?? atual?.observacoes, 1000, 'As observações') };
         if (!schedule({ ...campos, data_publicacao: atual?.data_publicacao }).valid) erros.push('As inscrições precisam abrir antes de encerrar e terminar até o último dia de aula.');
         const hoje = localDay(now());
@@ -475,11 +478,11 @@ function createGestaoRouter(db, staff, options = {}) {
             const chamadas = ctx.chamadasPorTurma.get(id) || [];
             const contagem = { concluido: 0, nao_concluido: 0 };
             for (const i of s.preInscricoes.filter(x => x.curso_id === id && D.situacao(x) === 'matriculado')) {
-                const f = D.frequenciaDaInscricao(i, chamadas);
-                const para = f.registradas && f.percentual >= t.frequencia_minima ? 'concluido' : 'nao_concluido';
+                const f = D.frequenciaApurada(i, chamadas, t.aulas_realizadas);
+                const para = f.base && f.percentual >= t.frequencia_minima ? 'concluido' : 'nao_concluido';
                 D.aplicarSituacao(i, para);
                 i.atualizado_em = new Date(now()).toISOString();
-                (i.historico ||= []).push({ em: i.atualizado_em, por: req.equipe.nome, de: 'matriculado', para, justificativa: `Encerramento da turma: frequência ${f.percentual ?? 0}% (mínimo ${t.frequencia_minima}%)` });
+                (i.historico ||= []).push({ em: i.atualizado_em, por: req.equipe.nome, de: 'matriculado', para, justificativa: `Encerramento da turma: frequência ${f.percentual ?? 0}% de ${f.base} aulas (mínimo ${t.frequencia_minima}%)` });
                 contagem[para]++;
             }
             const raw = s.cursos.find(x => x.id === id);
@@ -524,6 +527,7 @@ function createGestaoRouter(db, staff, options = {}) {
             const data = calendarDate(req.params.data);
             if (!raw || !data || !D.aulasDaTurma(raw).includes(data)) fail(404, 'Não há aula desta turma nesta data.');
             if (data > ctx.hoje) fail(409, 'A chamada só pode ser registrada no dia da aula ou depois.');
+            if (raw.encerramento) fail(409, 'A turma já foi encerrada; a frequência não pode mais ser alterada.');
             const alunos = new Set(s.preInscricoes.filter(i => i.curso_id === id && D.situacao(i) === 'matriculado').map(i => String(i.id)));
             const limpos = {}, just = {};
             for (const [k, v] of Object.entries(registros)) {
@@ -536,7 +540,10 @@ function createGestaoRouter(db, staff, options = {}) {
             let chamada = s.chamadas.find(c => c.turma_id === id && c.data === data);
             const antes = chamada ? { ...chamada.registros } : null;
             if (!chamada) { chamada = { id: nextId(s.chamadas), turma_id: id, data, registrado_por: req.equipe.nome, registrado_em: new Date(now()).toISOString() }; s.chamadas.push(chamada); }
-            chamada.registros = limpos; chamada.justificativas = just; chamada.atualizado_em = new Date(now()).toISOString(); chamada.atualizado_por = req.equipe.nome;
+            // Marcações de quem não está mais matriculado (evadido, cancelado) continuam como estavam.
+            const preservados = Object.fromEntries(Object.entries(chamada.registros || {}).filter(([k]) => !alunos.has(String(k))));
+            const justPreservadas = Object.fromEntries(Object.entries(chamada.justificativas || {}).filter(([k]) => !alunos.has(String(k))));
+            chamada.registros = { ...preservados, ...limpos }; chamada.justificativas = { ...justPreservadas, ...just }; chamada.atualizado_em = new Date(now()).toISOString(); chamada.atualizado_por = req.equipe.nome;
             const presentes = Object.values(limpos).filter(v => v === 'P').length;
             tx.audit(auditar(req, antes ? 'frequencia.corrigir' : 'frequencia.registrar', { entidade: 'turma', entidade_id: id, resumo: `${antes ? 'Corrigiu' : 'Registrou'} a chamada de ${data.split('-').reverse().join('/')} em ${raw.codigo}: ${presentes} presente(s) de ${alunos.size}` }));
         });
@@ -567,7 +574,7 @@ function createGestaoRouter(db, staff, options = {}) {
         for (const l of linhas) contagem[l.situacao] = (contagem[l.situacao] || 0) + 1;
         res.json({ total: linhas.length, pagina, por_pagina: porPagina, contagem, linhas: linhas.slice((pagina - 1) * porPagina, pagina * porPagina) });
     }));
-    router.get(['/api/gestao/inscricoes.csv', '/api/gestao/inscricoes.xlsx'], can('inscricoes.ver'), wrap(async (req, res) => {
+    router.get(['/api/gestao/inscricoes.csv', '/api/gestao/inscricoes.xlsx'], can('inscricoes.ver', 'relatorios.pessoais'), wrap(async (req, res) => {
         const ctx = await ler();
         const { linhas } = filtrarInscricoes(req, ctx);
         const colunas = [{ chave: 'protocolo', titulo: 'Protocolo' }, { chave: 'nome', titulo: 'Nome' }, ...(pii(req) ? [{ chave: 'email', titulo: 'E-mail' }, { chave: 'telefone', titulo: 'Telefone' }] : []),
@@ -599,6 +606,11 @@ function createGestaoRouter(db, staff, options = {}) {
         const just = texto(justificativa, 1000, 'A justificativa');
         if ((D.EXIGE_JUSTIFICATIVA.has(para) || ['indeferido', 'desistente'].includes(de)) && just.length < 5) fail(400, 'Registre a justificativa desta decisão.');
         const t = ctx.turmaPorId.get(i.curso_id);
+        if (de === 'lista_espera' && D.SITUACOES[para].ocupa) {
+            const primeiro = s.preInscricoes.filter(x => x.curso_id === i.curso_id && D.situacao(x) === 'lista_espera')
+                .sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)) || a.id - b.id)[0];
+            if (primeiro && primeiro.id !== i.id) fail(409, 'A lista de espera segue a ordem de chegada: promova primeiro quem chegou antes.');
+        }
         if (!D.SITUACOES[de].ocupa && D.SITUACOES[para].ocupa) {
             const ocupadas = s.preInscricoes.filter(x => x.curso_id === i.curso_id && x.id !== i.id && D.SITUACOES[D.situacao(x)].ocupa).length;
             const raw = s.cursos.find(x => x.id === i.curso_id);
@@ -616,8 +628,8 @@ function createGestaoRouter(db, staff, options = {}) {
         }
         if (['concluido', 'nao_concluido'].includes(para) && t?.fase !== 'concluida') fail(409, 'A conclusão só pode ser registrada depois do último dia de aula.');
         if (para === 'concluido') {
-            const f = D.frequenciaDaInscricao(i, ctx.chamadasPorTurma.get(i.curso_id) || []);
-            if (!(f.registradas && f.percentual >= t.frequencia_minima)) fail(409, `A frequência registrada (${f.percentual ?? 0}%) está abaixo do mínimo de ${t.frequencia_minima}% para conclusão.`);
+            const f = D.frequenciaApurada(i, ctx.chamadasPorTurma.get(i.curso_id) || [], t.aulas_realizadas);
+            if (!(f.base && f.percentual >= t.frequencia_minima)) fail(409, `A frequência apurada (${f.percentual ?? 0}% de ${f.base} aulas) está abaixo do mínimo de ${t.frequencia_minima}% para conclusão.`);
         }
         D.aplicarSituacao(i, para);
         i.atualizado_em = new Date(now()).toISOString();
@@ -695,6 +707,7 @@ function createGestaoRouter(db, staff, options = {}) {
     // Possíveis duplicados: mesmo e-mail (normalizado), mesmo CPF ou mesmo nome com mesma data de nascimento. Nunca funde automaticamente.
     router.get('/api/gestao/cidadaos/duplicados', can('cidadaos.ver'), wrap(async (req, res) => {
         const ctx = await ler();
+        if (escopo(req, ctx)) fail(403, 'Seu perfil não tem permissão para esta ação.');
         const grupos = new Map();
         const add = (chave, motivo, u) => { if (!chave) return; const k = motivo + '|' + chave; if (!grupos.has(k)) grupos.set(k, { motivo, ids: new Set() }); grupos.get(k).ids.add(u.id); };
         for (const u of ctx.state.usuarios) {
@@ -725,7 +738,9 @@ function createGestaoRouter(db, staff, options = {}) {
         const inscricoes = ctx.state.preInscricoes.filter(i => i.usuario_id === id && (!e || e.has(i.curso_id))).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)))
             .map(i => ({ ...D.linhaInscricao(ctx, i), frequencia: D.frequenciaDaInscricao(i, ctx.chamadasPorTurma.get(i.curso_id) || []), historico: i.historico || [] }));
         const certificados = ctx.state.certificados.filter(c => inscricoes.some(i => i.id === c.inscricao_id)).map(c => ({ codigo: c.codigo, curso: c.curso, emitido_em: c.emitido_em, status: c.status }));
-        const historico = (await db.auditLog.list()).filter(a => (a.entidade === 'cidadao' && Number(a.entidade_id) === id) || (a.entidade === 'inscricao' && inscricoes.some(i => i.id === Number(a.entidade_id)))).slice(0, 60);
+        const contato = /e-?mail|telefone|whatsapp|local_trabalho|cpf|nascimento/i;
+        const historico = (await db.auditLog.list()).filter(a => (a.entidade === 'cidadao' && Number(a.entidade_id) === id) || (a.entidade === 'inscricao' && inscricoes.some(i => i.id === Number(a.entidade_id)))).slice(0, 60)
+            .map(a => (pii(req) || !a.alteracoes ? a : { ...a, alteracoes: Object.fromEntries(Object.entries(a.alteracoes).filter(([k]) => !contato.test(k))) }));
         const pendencias = inscricoes.filter(i => ['pendente_validacao', 'aguardando_documentacao'].includes(i.situacao)).map(i => `${i.protocolo}: ${i.situacao_rotulo}`);
         const ficha = { id: u.id, nome: u.nome, bairro: u.bairro || null, municipio: u.municipio || null, uf: u.uf || 'ES', vinculo: D.vinculoDe(u), vinculo_rotulo: D.VINCULO[D.vinculoDe(u)] || 'Não informado',
             elegivel: D.elegivel(u), local_trabalho: u.local_trabalho || null, genero: u.genero || null, escolaridade: u.escolaridade || null, faixa_etaria: D.faixaEtaria(u.data_nascimento, ctx.hoje),
@@ -764,6 +779,7 @@ function createGestaoRouter(db, staff, options = {}) {
 
     // ---------- Lista de interesse (demanda espontânea) ----------
     router.get('/api/gestao/interessados', can('inscricoes.ver'), wrap(async (req, res) => {
+        if (req.equipe.perfil === 'instrutor') fail(403, 'Seu perfil não tem permissão para esta ação.');
         const s = await db.readState();
         res.json((s.interessados || []).slice().sort((a, b) => b.id - a.id).map(l => ({ id: l.id, nome: l.nome, perfil_curso: l.perfil_curso || null, regiao: l.regiao || null, status: l.status, criado_em: l.criado_em || null, ...(pii(req) ? { email: l.email || null, whatsapp: l.whatsapp || null } : {}) })));
     }));

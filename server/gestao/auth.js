@@ -118,6 +118,10 @@ function createStaffAuth(db, options = {}) {
             const doc = normalizarSeguranca(d);
             const usuario = doc.equipe.find(u => u.id === usuario0.id);
             if (!usuario) return { erro: [401, 'E-mail ou senha incorretos.', 'credencial'] };
+            // A senha foi conferida fora da transação: se ela mudou (redefinição, senha temporária) ou a conta foi bloqueada
+            // nesse intervalo, a credencial conferida não vale mais.
+            if (usuario.senha !== usuario0.senha) { registrarAcesso(doc, usuario, 'credencial_invalida', req); return { erro: [401, 'E-mail ou senha incorretos.', 'credencial'] }; }
+            if (usuario.bloqueado_ate && usuario.bloqueado_ate > agora) { registrarAcesso(doc, usuario, 'bloqueado', req); return { erro: [423, 'Acesso bloqueado temporariamente após várias tentativas. Aguarde 15 minutos ou peça o desbloqueio ao administrador.', 'bloqueado'] }; }
             if (!correta) {
                 usuario.falhas = (usuario.falhas || 0) + 1;
                 const bloqueou = usuario.falhas >= TENTATIVAS;

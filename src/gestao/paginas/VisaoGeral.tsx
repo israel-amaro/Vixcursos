@@ -54,11 +54,11 @@ export default function VisaoGeral() {
         <Kpi rotulo="Cursos com inscrições abertas" valor={fmt.n(dados.totais.cursos_disponiveis)} detalhe={`${fmt.n(dados.totais.turmas_abertas)} turmas · ${fmt.n(dados.totais.turmas_futuras)} futuras`} href="/admin/turmas?fase=inscricoes_abertas" />
       </div>
 
-      <div className="g-grade k21 g-secao">
+      <div className="g-grade k21 g-secao" style={{ alignItems: 'stretch' }}>
         <section className="g-card"><div className="g-card-cab"><div><h2>Evolução mensal das inscrições</h2><p>Recebidas pelo chatbot e confirmadas pela equipe, últimos 12 meses.</p></div></div>
           <div className="g-card-corpo"><Colunas rotulo="Inscrições e confirmações por mês" rotulos={dados.evolucao.map(e => mesCurto(e.mes))} series={[{ nome: 'Inscrições', valores: dados.evolucao.map(e => e.inscricoes) }, { nome: 'Confirmadas', valores: dados.evolucao.map(e => e.confirmadas) }]} /></div></section>
         <section className="g-card"><div className="g-card-cab"><h2>Precisa de atenção</h2><Link className="g-btn fantasma peq" to="/pendencias">Ver todas <ArrowRight /></Link></div>
-          <div style={{ paddingTop: 8 }}><ListaPendencias itens={dados.pendencias} limite={6} /></div></section>
+          <div style={{ paddingTop: 8 }}><ListaPendencias itens={dados.pendencias} limite={4} /></div></section>
       </div>
 
       <div className="g-grade k3 g-secao">

@@ -221,7 +221,7 @@ export default function Relatorios() {
         </nav>
       </aside>
 
-      <div style={{ minWidth: 0, display: 'grid', gap: 16 }}>
+      <div style={{ minWidth: 0, display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0, 1fr)' }}>
         {modelo && <div className="g-card rel-form" ref={formRef} style={{ scrollMarginTop: 76 }}>
           <div className="g-card-cab" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
             <div style={{ minWidth: 0, flex: '1 1 320px' }}>

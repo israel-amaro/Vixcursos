@@ -79,6 +79,13 @@ function frequenciaDaInscricao(inscricao, chamadas) {
     const registradas = presencas + faltas + justificadas;
     return { presencas, faltas, justificadas, registradas, percentual: registradas ? Math.round((presencas / registradas) * 1000) / 10 : null, ultimas: sequencia.slice(-3) };
 }
+// Frequência para conclusão e certificado: aulas já realizadas sem chamada não contam como presença,
+// para que registros parciais não inflem o percentual (uma presença em 14 aulas não conclui ninguém).
+function frequenciaApurada(inscricao, chamadas, aulasRealizadas) {
+    const f = frequenciaDaInscricao(inscricao, chamadas);
+    const base = Math.max(f.registradas, Number(aulasRealizadas) || 0);
+    return { ...f, base, percentual: base ? Math.round((f.presencas / base) * 1000) / 10 : null };
+}
 // Critério transparente de risco de evasão: frequência abaixo do mínimo após 3 aulas ou duas faltas seguidas sem justificativa.
 function riscoEvasao(freq, minimo) {
     if (!freq.registradas) return null;
@@ -316,4 +323,4 @@ function indicadores(ctx, filtros = {}, opcoes = {}) {
     };
 }
 
-module.exports = { SITUACOES, TRANSICOES, EXIGE_JUSTIFICATIVA, ACAO, VINCULO, situacao, aplicarSituacao, elegivel, vinculoDe, aulasDaTurma, frequenciaDaInscricao, riscoEvasao, contexto, linhaInscricao, filaDeEspera, pendencias, alunosEmRisco, indicadores, validarFiltros, recorte, contar, faixaEtaria, DIAS };
+module.exports = { SITUACOES, TRANSICOES, EXIGE_JUSTIFICATIVA, ACAO, VINCULO, situacao, aplicarSituacao, elegivel, vinculoDe, aulasDaTurma, frequenciaDaInscricao, frequenciaApurada, riscoEvasao, contexto, linhaInscricao, filaDeEspera, pendencias, alunosEmRisco, indicadores, validarFiltros, recorte, contar, faixaEtaria, DIAS };

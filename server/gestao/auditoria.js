@@ -1,7 +1,7 @@
 // Trilha de auditoria: quem, quando, o quê e o que mudou. Campos sensíveis nunca são gravados em claro.
 const { createHash } = require('node:crypto');
 
-const SENSIVEL = /senha|hash|token|cpf|rg\b|^rg|nascimento|telefone|whatsapp|endereco|logradouro|cep|responsavel_cpf/i;
+const SENSIVEL = /senha|hash|token|cpf|rg\b|^rg|nascimento|telefone|whatsapp|e-?mail|endereco|logradouro|cep|local_trabalho|responsavel_cpf/i;
 const hashIp = ip => (ip ? createHash('sha256').update('qv-ip|' + ip).digest('hex').slice(0, 16) : null);
 
 function valor(campo, v) {

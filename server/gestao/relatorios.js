@@ -106,7 +106,8 @@ function gerar(modelo, ctx, f, extras) {
                     linhas: linhas.sort((a, b) => a.curso.localeCompare(b.curso, 'pt-BR')), totais: { curso: 'Total geral', ...soma(linhas, ['total', 'pendentes', 'confirmadas', 'espera', 'canceladas']) } }];
         }
         case 'ocupacao': {
-            const turmas = r.turmas.filter(t => !['cancelada', 'arquivada', 'rascunho'].includes(t.fase));
+            // Mesmo recorte do painel: turmas em oferta ou em andamento (as concluídas não têm vagas a ocupar).
+            const turmas = r.turmas.filter(t => !['cancelada', 'arquivada', 'rascunho', 'concluida'].includes(t.fase));
             const linhas = turmas.map(t => ({ codigo: t.codigo, turma: t.nome, unidade: t.local, fase: FASE[t.fase], vagas: t.vagas, ocupadas: t.ocupadas, livres: t.livres, ocupacao: pct(t.ocupacao), espera: t.lista_espera }));
             const tot = soma(linhas, ['vagas', 'ocupadas', 'livres', 'espera']);
             return [{ tipo: 'indicadores', titulo: 'Situação atual das vagas', itens: [{ rotulo: 'Vagas ofertadas', valor: num(tot.vagas) }, { rotulo: 'Ocupadas', valor: num(tot.ocupadas) }, { rotulo: 'Livres', valor: num(tot.livres) }, { rotulo: 'Ocupação', valor: pct(razao(tot.ocupadas, tot.vagas)) }, { rotulo: 'Lista de espera', valor: num(tot.espera) }, { rotulo: 'Turmas lotadas', valor: num(turmas.filter(t => t.livres === 0 && t.fase !== 'concluida').length) }] },

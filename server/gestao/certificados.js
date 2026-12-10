@@ -63,8 +63,8 @@ function createCertificadosRouter(db, staff, options = {}) {
                 if (D.situacao(i) !== 'concluido') { recusados.push({ id, erro: 'Só concluintes recebem certificado.' }); continue; }
                 if (t.fase !== 'concluida' || localDay(now()) <= t.data_termino) { recusados.push({ id, erro: 'A turma ainda não terminou.' }); continue; }
                 if (s.certificados.some(c => c.inscricao_id === id && c.status === 'valido')) { recusados.push({ id, erro: 'Já existe certificado válido.' }); continue; }
-                const freq = D.frequenciaDaInscricao(i, ctx.chamadasPorTurma.get(t.id) || []);
-                if (!(freq.registradas && freq.percentual >= t.frequencia_minima)) { recusados.push({ id, erro: `Frequência abaixo de ${t.frequencia_minima}%.` }); continue; }
+                const freq = D.frequenciaApurada(i, ctx.chamadasPorTurma.get(t.id) || [], t.aulas_realizadas);
+                if (!(freq.base && freq.percentual >= t.frequencia_minima)) { recusados.push({ id, erro: `Frequência abaixo de ${t.frequencia_minima}%.` }); continue; }
                 const codigo = novoCodigo(existentes); existentes.add(codigo);
                 const cert = { id: s.certificados.reduce((m, c) => Math.max(m, c.id), 0) + 1, codigo, inscricao_id: id, usuario_id: i.usuario_id ?? null, turma_id: t.id, nome: i.nome,
                     curso: t.curso, carga_horaria: t.carga_horaria, periodo_inicio: t.data_inicio, periodo_fim: t.data_termino, turma_codigo: t.codigo, local: t.local,
