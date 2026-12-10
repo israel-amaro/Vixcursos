@@ -121,3 +121,61 @@ Integrador: Claude Code. Segunda avaliação: agente Claude independente, soment
 ### Riscos de dados
 
 O estado inteiro é um documento JSON (Firebase RTDB em produção, uma linha SQLite na demo). Decisão: separar em documentos próprios `seguranca` (equipe, sessões, tokens), `auditoria` (somente acréscimo) e `chatbot` (telemetria sem dados pessoais), para que senhas e sessões não trafeguem com o documento público e a telemetria não dispute a transação de vagas. Na demo, a auditoria grava na mesma transação SQLite da operação; no Firebase, logo após o commit (limitação registrada).
+
+## Fase 2 — Execução e evidências (10/12/2026)
+
+Integrador: Claude Code. Implementação paralela por agentes Claude em arquivos separados (renderizador de PDF; dois grupos de telas), revisada e integrada pelo integrador.
+
+| # | Verificação | Comando | Resultado |
+|---|---|---|---|
+| G1 | Suíte completa após o Portal de Gestão | `npm test` | 66 testes: 62 aprovados, 0 falhas, 4 pulados (emulador Firebase) |
+| G2 | Suíte completa após as correções da auditoria | `npm test` | 76 testes: 72 aprovados, 0 falhas, 4 pulados |
+| G3 | Typecheck e build | `npm run build` | sem erros |
+| G4 | PDF (todas as seções, tabelas longas, certificado válido e revogado) | `node --test tests/gestao-pdf.test.js` | 5 aprovados |
+| G5 | Capturas da gestão (22 telas) | `node scripts/capturas-gestao.cjs … 375,390,768,1024,1440,1920` | sem erro de console, falha de rede ou rolagem horizontal após correções (transbordos achados e corrigidos em Relatórios, Lista de espera, funil e cabeçalho da turma) |
+| G6 | Exportações reais conferidas | download pela API da demo + conversão em imagem | PDF executivo (4 páginas), lista de presença, inscrições, certificado com QR; XLSX com abas Resumo e tabela; CSV sem e-mail |
+| G7 | Conciliação | painel × relatório executivo × CSV de ocupação | inscrições 783 = 783; certificados 184 = 184; ocupação 65,6% = 65,6%; totais de vagas do relatório de ocupação = painel (teste automatizado) |
+
+### Correções de causa raiz encontradas na revisão do integrador
+
+- Login: com o preenchimento automático do navegador, o botão Entrar ficava desabilitado porque o React não recebia os valores; o envio passou a ler o próprio formulário.
+- Painel: "+4150%" comparava o ano com um período em que o programa quase não tinha registros. A comparação anual usa o mesmo intervalo do ano anterior e só aparece com base comparável (≥ 30 inscrições e programa em operação no período inteiro).
+- "Alunos em aula agora" media confirmados em turmas em andamento; renomeado para "Alunos cursando".
+- Relatório de ocupação somava turmas concluídas (42,8%) enquanto o painel medía só turmas em oferta (65,6%); recorte unificado.
+- Histórico do cenário exibia códigos internos de situação; seed passou a gravar os rótulos.
+
+### Auditoria independente (Codex CLI 0.165.0, somente leitura) — classificação
+
+Briefing em `CODEX_BRIEFING.md`; saída integral em `CODEX_AUDIT.md`. Autorização: uso do Codex pedido pelo usuário; nenhuma credencial, senha ou dado pessoal real enviado (apenas código e dados fictícios).
+
+| Achado | Gravidade | Classificação | Correção | Teste |
+|---|---|---|---|---|
+| C1 Login aceita senha revogada durante a transação | Alto | Confirmado, corrigido | `auth.js`: transação confere hash e bloqueio vigentes | `gestao-regressao` C1 |
+| C2 Histórico da ficha expõe e-mail a perfis sem dados pessoais | Alto | Confirmado, corrigido | `auditoria.js` protege contato; ficha filtra alterações de contato | C2 |
+| C3 Rotas auxiliares fora do escopo do instrutor | Alto | Confirmado, corrigido | 403 para instrutor em instrutores, duplicados e interessados; e-mail de instrutor só para quem gerencia | C3 |
+| C4 Turma nova perde requisitos do curso | Alto | Confirmado, corrigido | `validarTurma` copia pré-requisitos e idades | C4 |
+| C5 Frequência parcial conclui e certifica | Alto | Confirmado, corrigido | `frequenciaApurada`: base = aulas realizadas | C5 |
+| C6 Chamada após encerramento apaga registros | Alto | Confirmado, corrigido | turma encerrada imutável; marcações de quem saiu preservadas | C6 |
+| C7 CSV/XLSX nominal sem `relatorios.pessoais` | Médio | Confirmado, corrigido | exige a permissão | C7 |
+| C8 Decisão individual fura a lista de espera | Médio | Confirmado, corrigido | ordem de chegada imposta em todos os caminhos | C8 |
+| C9 Evento público registra inscrição concluída | Médio | Confirmado, corrigido | só o servidor registra conclusão | C9 |
+
+### Riscos residuais
+
+- Elegibilidade autodeclarada no chatbot; comprovação registrada pela equipe na confirmação.
+- Firebase: trilha de auditoria gravada após o commit (não atômica); estado em documento único.
+- Validação pública de certificados por GET sem limite por IP (espaço de códigos de 32⁸).
+- Acessibilidade sem auditoria com leitor de tela; sem teste de carga.
+- Fontes do PDF na Vercel dependem de `includeFiles`.
+
+### Rodada final (10/12/2026)
+
+| # | Verificação | Comando | Resultado |
+|---|---|---|---|
+| G8 | Revisão do Codex sobre as correções (commit fe7207e) | `codex exec -s read-only …` | C1–C9 resolvidos; nenhum problema novo (saída em CODEX_AUDIT.md) |
+| G9 | E2E Playwright da área pública e do cadastro real | `PLAYWRIGHT_CHANNEL=chrome npx playwright test` | 8 de 8 aprovados em três rodadas seguidas |
+| G10 | Suíte completa final | `npm test` | 76 testes: 72 aprovados, 0 falhas, 4 pulados (emulador Firebase) |
+| G11 | Capturas finais | `scripts/capturas.cjs` (6 larguras) e `scripts/capturas-gestao.cjs` (375–1920) | sem erro de console, falha de rede ou rolagem horizontal |
+
+- **QV-12 (specs antigos):** `admin.spec`, `consistencia.spec` e `curso-form.spec` testavam as páginas do painel antigo, substituídas pela SPA; removidos, com a cobertura transferida para `gestao-api`, `gestao-regressao` e `demo-flow`. `ai-chat.spec` esperava o CPF como primeira pergunta; atualizado para a jornada atual (vínculo com Vitória → turma → cadastro). Um teste instável foi corrigido no próprio teste (esperava a próxima pergunta antes de responder).
+- **Causa raiz no cadastro real:** desde a Fase 1 o serviço escondia toda mensagem 5xx, inclusive a orientação "envio de código indisponível, preencha manualmente". Mensagens escritas pelo próprio serviço passaram a ser exibidas; erros inesperados seguem genéricos (`server/citizen-service.js`).

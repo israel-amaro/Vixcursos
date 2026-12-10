@@ -20,9 +20,25 @@ Abra http://127.0.0.1:4173. O servidor demo:
 - não carrega `.env`, zera as variáveis de e-mail, SMS e IA, não instancia o Firebase (banco e autenticação são locais) e só aceita conexões de `127.0.0.1`/`localhost`;
 - desativa o fluxo cadastral real (`/inscricao`, `/api/cidadaos`, `/api/cep`, interessados).
 
-### Acesso da gestão
+### Acesso da gestão (Portal de Gestão Municipal)
 
-Em outro terminal: `npm run demo:acesso`. Copie o código (uso único, expira em 5 minutos) e entre em http://127.0.0.1:4173/admin/login.html. Não há senha fixa nem conta pública.
+`npm run demo:seed -- --restaurar` e `npm run demo:acesso` imprimem no terminal as contas fictícias da equipe com **senhas novas e aleatórias a cada execução** (guardadas só como hash Argon2id; nenhuma senha fica no repositório). Entre em http://127.0.0.1:4173/admin com e-mail e senha.
+
+| Perfil | E-mail fictício | Para mostrar |
+|---|---|---|
+| Superadministrador | admin@example.com | tudo, equipe e permissões, auditoria |
+| Gestor municipal | gestora@example.com | visão geral, indicadores e relatórios, sem dados de contato |
+| Coordenador de cursos | coordenacao@example.com | cursos, turmas, encerramento, certificados |
+| Servidor operacional | atendimento@example.com | validação de inscrições, lista de espera, cidadãos |
+| Instrutor | instrutora@example.com | só as próprias turmas e a chamada no celular |
+| Auditor | auditoria@example.com | leitura e trilha de auditoria |
+| (desativada) | desativado@example.com | recusa de conta desativada |
+
+Na demo, o link de "Esqueci minha senha" é impresso no terminal do servidor (não há envio de e-mail).
+
+### Implantação real (Firebase)
+
+`node scripts/gestao.js migrar` aplica a migração aditiva v2 (catálogo, instrutores, chamadas, certificados) e `node scripts/gestao.js criar-superadmin --nome "Nome" --email pessoa@vitoria.es.gov.br` cria o primeiro superadministrador com senha temporária exibida uma única vez. Faça backup do nó `qualificaVix` antes. Variáveis: as do Firebase já documentadas, `PUBLIC_BASE_URL` e SMTP (`EMAIL_*`) para a recuperação de senha. Na Vercel, inclua `server/gestao/fontes/**` nos arquivos da função para os PDFs usarem a fonte DM Sans (sem isso, usam Helvetica).
 
 ### Restaurar o cenário antes de cada apresentação
 
@@ -30,7 +46,7 @@ Em outro terminal: `npm run demo:acesso`. Copie o código (uso único, expira em
 npm run demo:seed -- --restaurar
 ```
 
-Recompõe 14 ofertas e 120 pessoas fictícias (`@example.com`) com datas relativas ao dia: 7 abertas com vagas, 2 futuras, 1 com inscrições encerradas, 1 lotada, 1 cancelada, 1 em andamento e 1 histórica. Sem `--restaurar`, o seed preserva o cenário existente (idempotente). Pode rodar com o servidor ligado.
+Recompõe, com datas relativas ao dia: 500 cidadãos fictícios (`@example.com`), 25 cursos, 40 turmas (13 com inscrições abertas, futuras, lotadas com fila, em andamento com chamadas, concluídas com certificados, uma cancelada e um rascunho), cerca de 780 inscrições, frequência, 185 certificados, 1.200 atendimentos do chatbot e histórico de auditoria. Sem `--restaurar`, o seed preserva o cenário existente.
 
 ## Testes
 
@@ -38,42 +54,47 @@ Recompõe 14 ofertas e 120 pessoas fictícias (`@example.com`) com datas relativ
 npm test
 ```
 
-Executa unitários, integração de API e o E2E do chat (navegador real, banco demo em pasta temporária). Capturas em seis larguras: com a demo no ar, `node scripts/capturas.cjs docs/evidencias/depois` (use `$env:PLAYWRIGHT_CHANNEL='chrome'` se o Chromium do Playwright não estiver instalado).
+Unitários, integração de API (autenticação, permissões, fluxos, relatórios, regressões da auditoria independente) e o E2E do chat com navegador real. Capturas: `node scripts/capturas.cjs docs/evidencias/depois` (área pública) e `node scripts/capturas-gestao.cjs <email> <senha> docs/evidencias/gestao-depois 375,390,768,1024,1440,1920` (gestão), com a demo no ar.
 
-## Roteiro comercial (6–8 minutos)
+## Roteiro do pitch (8–10 minutos)
 
-1. **Abertura (45 s)** — Página inicial. Mostre o bloco "Exclusivo para quem mora ou trabalha em Vitória (ES)" na primeira dobra e o contador de turmas abertas (vem do banco). Reforce: ambiente demonstrativo de proposta tecnológica.
-2. **Catálogo (1 min)** — Role até "Encontre sua turma". Busque "planilha", alterne "Inscrições abertas", abra filtros. Mostre uma turma lotada ou futura: sem botão de inscrição.
-3. **Detalhe (30 s)** — Abra "Planilhas para o trabalho": datas de inscrição separadas das datas de aula, horário de Vitória, vagas livres.
-4. **Inscrição pelo assistente (2 min)** — "Inscrever-se pelo assistente". Responda por texto "trabalho em vitória" (mora fora, trabalha na capital: elegível). Confira a ficha, use "Usar nome de exemplo" e "Gerar e-mail de exemplo", revise e confirme. Mostre o protocolo `QV-…` gravado pelo banco.
-5. **Gestão (1 min 30 s)** — Login com o código de `npm run demo:acesso`. Indicadores: inscrições, pessoas únicas, ocupação, vagas livres; filtre pela turma usada e mostre a inscrição recém-feita e a vaga a menos. Exporte o CSV (agregado, sem dados pessoais).
-6. **Bloqueio (45 s)** — Nova conversa, "Nenhum dos dois": a inscrição termina sem pedir dados. Opcional: tente uma turma lotada.
-7. **Fechamento (1 min)** — Benefícios: regra municipal aplicada no servidor, vagas sem sobreposição (testado com concorrência), dados mínimos (LGPD), acessibilidade (contraste AA, teclado, leitor de tela), indicadores para a gestão. Próximos passos na seção abaixo.
+1. **Portal do cidadão (1 min)** — Página inicial: a regra "exclusiva para quem mora ou trabalha em Vitória (ES)" na primeira dobra. Busque "cozinha" e abra **Cozinha básica e boas práticas**: datas, local, vagas livres.
+2. **Inscrição pelo chatbot (2 min)** — "Inscrever-se pelo assistente". Responda "trabalho em vitória", escolha a turma, informe nome e e-mail fictícios (`@example.com`), confirme. Mostre o protocolo `QV-…`. Opcional: nova conversa com "Nenhum dos dois" — termina sem coletar dados.
+3. **Entrada da equipe (30 s)** — /admin com `atendimento@example.com`.
+4. **Inscrição na gestão (1 min 30 s)** — Inscrições → busque o protocolo → gaveta de detalhe → "Confirmar inscrição" exige o comprovante compatível com o vínculo declarado (trabalho). Mostre o histórico gravado.
+5. **Turma (1 min)** — Abra a turma: vagas ocupadas atualizadas, participantes, lista de espera e aulas. Em outra turma lotada, "Promover da fila" pela ordem de chegada.
+6. **Instrutor no celular (1 min)** — Entre com `instrutora@example.com` (ou mostre Frequência): "Fazer chamada de hoje", P / F / J.
+7. **Gestor (1 min 30 s)** — Entre com `gestora@example.com`: Visão geral, pendências e Indicadores. Relatórios → **Relatório Executivo de Qualificação Profissional** → prévia → PDF.
+8. **Fechamento (1 min)** — Regra municipal e vagas no servidor, perfis com permissões, trilha de auditoria, certificados com QR validável em /validar, relatórios para prestação de contas.
 
-Se algo falhar ao vivo: `Ctrl+C`, `npm run demo:seed -- --restaurar`, `npm run demo:start`.
+Se algo falhar ao vivo: `Ctrl+C`, `npm run demo:seed -- --restaurar`, `npm run demo:start` e `npm run demo:acesso` para novas senhas.
 
-## Limitações conhecidas (demo ≠ produção)
+## Prontidão: apresentação × produção
 
-- Elegibilidade é autodeclarada; não há comprovação de residência/vínculo de trabalho.
-- A demo coleta apenas nome e e-mail fictícios. O fluxo real (CPF, OTP por e-mail, Firebase) existe, mas não é exercitado na apresentação.
-- Indicadores da demo são fictícios; não representam resultados oficiais. Não há indicadores de empregabilidade.
-- Painel administrativo completo (cadastro de cursos, chamada, certificados) depende do Firebase Auth; na demo a gestão abre direto nos indicadores.
-- Sem testes de carga além da concorrência pontual; sem auditoria Lighthouse registrada nesta entrega.
-- Conformidade integral com WCAG 2.2 AA, eMAG e LGPD **não** é declarada: requer validação técnica e institucional.
+**Pronto para a apresentação:** fluxos públicos e administrativos funcionando sobre base isolada; testes automatizados verdes; relatórios e certificados gerados e conferidos.
+
+**Antes da produção (homologação):**
+- Elegibilidade continua autodeclarada no chatbot; a comprovação é registrada pela equipe na confirmação.
+- A demo coleta apenas nome e e-mail fictícios; o fluxo cadastral real (CPF, código por e-mail) existe mas não é exercitado na apresentação.
+- Os dados da demo são fictícios; os relatórios trazem nota discreta "Base de apresentação, sem dados oficiais" no rodapé. Não há indicadores de empregabilidade.
+- Estado em documento único no Firebase: trilha de auditoria gravada logo após a transação (não atômica, diferente da demo SQLite); volumes maiores pedem nós separados ou banco relacional.
+- Verificação em duas etapas preparada, não ativada. SMTP necessário para a recuperação de senha.
+- Uso das marcas da Prefeitura e certificação oficial dependem de autorização institucional; certificados demonstrativos dizem "sem validade oficial".
+- Conformidade integral com WCAG 2.2 AA, eMAG e LGPD **não** é declarada: requer validação técnica e institucional. Sem teste de carga além da concorrência pontual.
 
 ## Próximos passos de implantação
 
-Confirmação institucional das regras (lista de espera, comprovação de vínculo, retenção de dados), identidade visual oficial, integração com cadastro municipal/SSO, hospedagem governamental, DPO e relatório de impacto (RIPD), testes de acessibilidade com usuários e leitores de tela, observabilidade e backup.
+Confirmação institucional das regras (comprovação de vínculo, retenção de dados), homologação das marcas e da certificação, hospedagem governamental, cadastro dos usuários reais, SMTP institucional, MFA, DPO e relatório de impacto (RIPD), testes com leitores de tela, observabilidade e backup.
 
 ## Rollback
 
-Todo o trabalho está em commits locais na branch `entrega/qualifica-vix` (nada foi enviado ao GitHub nem publicado). Checkpoints: `checkpoint/qualifica-local` (árvore recebida) e os commits `wip(...)` de cada worktree do Codex. Para voltar à base oficial: `git switch main`. A demo não altera Firebase nem dados reais; apagar `.qualifica-demo/` remove todo o cenário.
+Todo o trabalho está em commits locais na branch `entrega/qualifica-vix` (nada foi enviado ao GitHub nem publicado). Para voltar à base oficial: `git switch main`. A demo não altera Firebase nem dados reais; apagar `.qualifica-demo/` remove todo o cenário.
 
 ## Checklist pré-apresentação
 
 - [ ] `npm run build` sem erros
 - [ ] `npm test` verde
-- [ ] `npm run demo:seed -- --restaurar`
+- [ ] `npm run demo:seed -- --restaurar` (anote as senhas impressas)
 - [ ] `npm run demo:start` e página inicial abre
-- [ ] `npm run demo:acesso` gerado perto do momento de usar (expira em 5 min)
+- [ ] Teste rápido de login com `atendimento@example.com`
 - [ ] Navegador em 100% de zoom, notificações silenciadas

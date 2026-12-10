@@ -23,7 +23,8 @@ function validCpf(value) {
     }
     return true;
 }
-function error(status, message) { return Object.assign(new Error(message), { status }); }
+// Mensagens criadas aqui são escritas para o cidadão (inclusive as 503 com orientação); erros inesperados ficam genéricos.
+function error(status, message) { return Object.assign(new Error(message), { status, publica: true }); }
 function profileOf(body) {
     const result = {};
     for (const key of PROFILE_FIELDS) {
@@ -110,7 +111,7 @@ function createCitizenRouter(db, { sendCode, notifyEnrollment = async () => ({})
         res.set('Cache-Control', 'no-store');
         try { await fn(req, res); } catch (err) {
             if (!err.status) console.error('[cadastro] Serviço indisponível.');
-            res.status(err.status || 503).json({ error: err.status && err.status < 500 ? err.message : 'Serviço de cadastro temporariamente indisponível. Tente novamente.' });
+            res.status(err.status || 503).json({ error: err.status && (err.status < 500 || err.publica) ? err.message : 'Serviço de cadastro temporariamente indisponível. Tente novamente.' });
         }
     };
     router.post('/api/cidadaos/localizar', handler(async (req, res) => {

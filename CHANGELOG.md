@@ -1,5 +1,24 @@
 # Alterações
 
+## 2026-12-10 — Portal de Gestão Municipal (Fase 2) e refinamento final
+
+### Gestão
+- Equipe com e-mail e senha no banco (Argon2id), sessões revogáveis, bloqueio, recuperação por link de uso único e troca obrigatória de senha temporária.
+- Seis perfis com permissões verificadas no servidor; instrutor restrito às próprias turmas; trilha de auditoria somente acréscimo.
+- Telas: visão geral, pendências, inscrições (máquina de estados, lote, gaveta de decisão), lista de espera, cidadãos e ficha, chatbot, cursos, turmas e página da turma, assistente de turma com conflitos de horário, calendário, frequência no celular, certificados com QR e validação pública em /validar, instrutores e unidades, relatórios (17 modelos, prévia A4, PDF, Excel, CSV), indicadores, equipe e permissões, auditoria e configurações.
+- Seed demonstrativo coerente: 500 cidadãos, 25 cursos, 40 turmas, ~780 inscrições, frequência, certificados e atendimentos.
+- Páginas e autenticação antigas do painel substituídas; endereços antigos redirecionam.
+
+### Refinamento
+- Marcas Qualifica Vix e Prefeitura com transparência real e variantes para fundo escuro (originais preservados).
+- Login: foto em domínio público com o nome do local; sem selos e blocos redundantes; envio compatível com o preenchimento automático.
+- Um único controle de menu (Ctrl+B); textos internos removidos das telas; relatórios com títulos naturais e nota discreta da base.
+- Painel: comparação anual correta e só com base comparável; "Alunos cursando".
+
+### Segurança e integridade (auditoria independente)
+- Nove achados do Codex corrigidos com testes de regressão (C1–C9 em auditoria.md).
+
+
 ## 2026-12-09 — Entrega Qualifica Vix (demonstração)
 
 ### Integração

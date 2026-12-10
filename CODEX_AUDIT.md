@@ -77,3 +77,21 @@ Encontrei **9 achados verificados: 6 altos e 3 médios**. Nenhum crítico confir
    **Teste sugerido:** eventos públicos de conclusão devem ser recusados ou ignorados; somente inscrições persistidas devem alimentar esse indicador.
 
 As verificações de controle retornaram **403** para mutação sem o cabeçalho anti-CSRF e **401** para consulta de inscrições sem sessão. Não executei build nem a suíte completa, para preservar o escopo somente leitura. O cofre Obsidian informado não estava disponível neste ambiente.
+
+## Revisão das correções (commit fe7207e)
+
+Execução: 10/12/2026, mesma configuração (somente leitura). Saída integral:
+
+- **C1 — resolvido:** a transação revalida o hash da senha e o bloqueio da conta. `server/gestao/auth.js:123–124`.
+- **C2 — resolvido:** novos contatos são mascarados na auditoria; o histórico anterior é filtrado conforme a permissão. `server/gestao/auditoria.js:4`; `server/gestao/router.js:743`.
+- **C3 — resolvido:** instrutor recebe 403 nas três rotas auxiliares; e-mail exige permissão. `server/gestao/router.js:212–215, 710, 782`.
+- **C4 — resolvido:** criação e edição da turma copiam pré-requisitos e limites de idade do catálogo. `server/gestao/router.js:273`.
+- **C5 — resolvido:** conclusão e emissão consideram as aulas realizadas no denominador; chamadas ausentes não inflam o percentual. `server/gestao/dominio.js:84–87`; `server/gestao/certificados.js:66`.
+- **C6 — resolvido:** encerramento bloqueia alterações; antes dele, marcações de participantes que saíram são preservadas. `server/gestao/router.js:530, 544–546`.
+- **C7 — resolvido:** CSV e XLSX exigem também `relatorios.pessoais`; contatos continuam condicionados a `cidadaos.pii`. `server/gestao/router.js:577–580`.
+- **C8 — resolvido:** a função usada nas decisões individuais e em lote verifica o primeiro da fila dentro da transação. `server/gestao/router.js:609–613`.
+- **C9 — resolvido:** o endpoint público ignora `concluido`; o servidor registra sucesso após a transação de inscrição. `server/server.js:145–146, 160`.
+
+**Novos problemas introduzidos:** nenhum confirmado.
+
+Validação somente leitura: os 10 testes de regressão passaram com armazenamento adaptado em memória e relógio fixo, sem gravar arquivos.

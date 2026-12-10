@@ -12,7 +12,8 @@ Use Node 24 e npm. O cliente usa React, TypeScript e Vite. O Express hospeda a A
 ## Comandos
 
 - `npm run build` (tsc + Vite), `npm test` (unitários, integração e E2E do chat com navegador real; usa o Chrome do sistema se o Chromium do Playwright faltar).
-- `npm run demo:seed [-- --restaurar]`, `npm run demo:start` (http://127.0.0.1:4173), `npm run demo:acesso` (código de gestão de uso único).
+- `npm run demo:seed [-- --restaurar]`, `npm run demo:start` (http://127.0.0.1:4173), `npm run demo:acesso` (novas senhas aleatórias das contas fictícias da equipe, exibidas só no terminal).
+- `node scripts/capturas-gestao.cjs <email> <senha> <pasta> <larguras>`: capturas do Portal de Gestão. `node scripts/gestao.js migrar | criar-superadmin`: implantação real.
 - `node scripts/capturas.cjs <pasta>` com a demo no ar: capturas em 375, 390, 768, 1024, 1440 e 1920 px.
 
 ## Arquitetura em uma linha por peça
@@ -20,7 +21,12 @@ Use Node 24 e npm. O cliente usa React, TypeScript e Vite. O Express hospeda a A
 - `server/course-state.js`: situação da oferta (datas em America/Sao_Paulo, vagas, publicação). Nunca recalcule disponibilidade em outro lugar.
 - `server/chat-enrollment.js`: inscrição do chat dentro de `db.mutate` (transação). `server/citizen-service.js`: fluxo cadastral real com CPF e OTP.
 - `server/demo-*.js` e `scripts/demo.js`: ambiente demo isolado em SQLite; recusa produção.
-- `src/pages/PreInscricao.tsx`: assistente (único canal de inscrição). `src/portal.css`: tokens e componentes.
+- `src/pages/PreInscricao.tsx`: assistente (único canal de inscrição). `src/index.css`: tokens da área pública.
+- `server/gestao/`: Portal de Gestão — `auth.js` (e-mail e senha Argon2id, sessões, recuperação), `perfis.js` (permissões, sempre verificadas no servidor), `dominio.js` (todas as regras e indicadores da gestão), `router.js`, `certificados.js`, `relatorios.js` + `pdf.js` (um documento → prévia, PDF, XLSX, CSV), `migracao.js` (v2 aditiva).
+- `src/gestao/`: SPA da gestão em `/admin` (`ui.tsx` e `gestao.css` são o sistema visual; `paginas/` uma tela por arquivo).
+- Marcas em `public/imagem/marca/` (originais intactos em `original/`; variantes negativas para fundo escuro). Fotos e licenças em `src/lib/photoCredits.json`.
+- Textos de interface: sem explicações internas (banco, servidor, cálculo). Avisos só quando servem ao uso, à privacidade ou à elegibilidade.
+- Auditoria independente: `CODEX_BRIEFING.md` (contexto), `CODEX_AUDIT.md` (saída), classificação em `auditoria.md`.
 
 ## Critérios de conclusão
 
